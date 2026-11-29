@@ -143,10 +143,12 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 
 ## B. Layout and touch
 
-### [ ] M-03 No sideways scrolling at 320 px
+### [x] M-03 No sideways scrolling at 320 px
 - In `static/css/site.css`, add `overflow-wrap: anywhere;` to `.request-card h3`, `.request-card dd`, `.request-note`, `.donor-card h3`, `.facts dd`, `.history li` and `.prose`.
 - **Done when:** the script shows no `overflow:` lines at 320, including `/requests/` with the long hospital name from M-01.
 - **Worker notes:**
+  - Changed: `static/css/site.css` (`overflow-wrap: anywhere` on the seven requested content selectors).
+  - Checked: `python manage.py test donors` 38 OK; `python manage.py check` no issues; `node scripts/mobile_check.mjs --base http://127.0.0.1:8003 --widths 320 --login 20101003:demo-pass-482!` reported no `overflow:` failures including `/requests/` with the long hospital name. The 30 remaining findings match the known baseline categories; no new failures.
 - **Review:**
 
 ### [ ] M-04 Notched phones and landscape 📷
