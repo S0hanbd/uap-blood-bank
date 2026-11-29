@@ -191,6 +191,28 @@ class ConfirmationTests(TestCase):
         self.assertEqual(confirmation.date, first_day + timedelta(days=1))
 
 
+class PasswordResetTemplateTests(TestCase):
+    def test_back_to_login_links_have_the_text_link_class(self):
+        paths = (
+            reverse('password_reset'),
+            reverse('password_reset_done'),
+            reverse(
+                'password_reset_confirm',
+                kwargs={'uidb64': 'invalid', 'token': 'invalid-token'},
+            ),
+        )
+
+        for path in paths:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(
+                    response,
+                    'class="text-link" href="/login/">Back to log in</a>',
+                )
+
+
 class DonorViewsTests(TestCase):
     def setUp(self):
         self.owner = self.create_user('300001', 'owner@example.com', 'Alice Donor')

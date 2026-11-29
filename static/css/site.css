@@ -64,7 +64,7 @@ p { text-wrap: pretty; }
 /* Header */
 .site-header { position: sticky; z-index: 20; top: 0; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(1.4) blur(12px); box-shadow: 0 1px 0 var(--line); }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 72px; }
-.brand { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--ink); font-size: 1.08rem; font-weight: 800; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.brand { display: inline-flex; min-height: 44px; align-items: center; gap: 0.6rem; color: var(--ink); font-size: 1.08rem; font-weight: 800; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
 .brand:hover { color: var(--ink); }
 .brand img { padding: 6px; width: 38px; height: 38px; border-radius: var(--radius-s); background: var(--red-tint); }
 .desktop-nav { display: flex; align-items: center; gap: 0.25rem; }
@@ -107,7 +107,7 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .button-ink:hover { background: #0F141C; box-shadow: var(--shadow-2); }
 .button-outline { border-color: var(--line); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1); }
 .button-outline:hover { border-color: #CBD1DC; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); }
-.button-small { min-height: 42px; padding: 0.45rem 1rem; font-size: 0.94rem; }
+.button-small { min-height: 44px; padding: 0.45rem 1rem; font-size: 0.94rem; }
 .button-block { width: 100%; }
 .button-danger { background: var(--red-deep); }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-decoration: none; }
@@ -264,7 +264,7 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .footer-inner p { margin: 0; max-width: 46ch; }
 .footer-brand, .footer-title { margin-bottom: 0.35rem !important; color: var(--ink); font-weight: 750; }
 .footer-links { display: grid; align-content: start; gap: 0.1rem; }
-.footer-links a { display: inline-flex; min-height: 36px; align-items: center; color: var(--ink); font-weight: 550; text-decoration: none; }
+.footer-links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--ink); font-weight: 550; text-decoration: none; }
 .footer-links a:hover { color: var(--red-deep); }
 
 .page-not-found { max-width: 560px; margin: 0 auto; padding-block: 4rem; text-align: center; }

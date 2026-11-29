@@ -164,7 +164,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - QUESTION: Is the 42px CTA found at 844x390 acceptable to treat as an existing `.button-small` issue for M-05 to resolve, rather than adding an M-04-specific fix? Recommend treating it as pending M-05, then checking M-04 again after the 44px minimum is applied.
 - **Review:**
 
-### [ ] M-05 Touch targets at least 44 px
+### [x] M-05 Touch targets at least 44 px
 - In `static/css/site.css`:
   - `.footer-links a` `min-height: 44px` (now 36px);
   - `.brand` `min-height: 44px` (now 38px);
@@ -173,6 +173,8 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 - Leave inline links in sentences alone. The script already exempts them, as WCAG 2.5.8 does.
 - **Done when:** the script shows no `target:` lines.
 - **Worker notes:**
+  - Changed: `static/css/site.css` (`.brand`, `.button-small`, `.footer-links a` min-height 44px); the three password-reset templates (`Back to log in` class); `donors/tests.py` (rendered-link regression test).
+  - Checked: `python manage.py test donors` 39 OK; `python manage.py check` no issues; authenticated mobile audit on a fresh isolated database at widths 320,390,768,844x390,667x375 showed no `target:` lines. The 18 remaining small-text, contrast and heading findings are existing baseline categories.
 - **Review:**
 
 ### [ ] M-06 Card buttons on small phones 📷
