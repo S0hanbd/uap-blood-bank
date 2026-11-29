@@ -212,7 +212,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 
 ## C. Navigation and structure
 
-### [ ] M-08 Mobile menu
+### [x] M-08 Mobile menu
 In `templates/base.html`:
 - Remove `aria-label="Open menu"` from `<summary>`. It hides the visible word "Menu" from voice-control users (WCAG 2.5.3).
 - Add `aria-current="page"` to the mobile menu links, using the same `url_name` tests as the desktop nav (it's inside the same `{% with %}` block).
@@ -220,6 +220,9 @@ In `templates/base.html`:
 - Test: render `/search/`. Inside `<nav aria-label="Mobile navigation">` only (the desktop nav also has `aria-current`), the "Find donors" link has `aria-current="page"`. The `<summary>` has no `aria-label`.
 - **Done when:** the test passes.
 - **Worker notes:**
+  - Changed: `templates/base.html` (mobile current-page links, removed summary `aria-label`, added “How to use” in both navs); `donors/tests.py` (navigation regression test).
+  - Checked: focused test passed; full `python manage.py test donors` 40 OK; `python manage.py check` no issues; mobile audit on port 8003 reported the same 18 baseline findings with no new M-08 findings.
+  - Note: The pre-fix test failed at `donors/tests.py:278` because the mobile “Find donors” link lacked `aria-current="page"`; it passes after the template update.
 - **Review:**
 
 ### [ ] M-09 Heading order on the requests page

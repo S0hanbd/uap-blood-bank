@@ -24,6 +24,7 @@
             <nav class="desktop-nav" aria-label="Main navigation">
                 <a href="{% url 'search' %}"{% if url_name == 'search' %} aria-current="page"{% endif %}>Find donors</a>
                 <a href="{% url 'request_list' %}"{% if url_name == 'request_list' or url_name == 'request_create' %} aria-current="page"{% endif %}>Blood requests</a>
+                <a href="{% url 'help' %}"{% if url_name == 'help' %} aria-current="page"{% endif %}>How to use</a>
                 {% if user.is_authenticated %}
                     <a href="{% url 'dashboard' %}"{% if url_name == 'dashboard' %} aria-current="page"{% endif %}>My donor profile</a>
                     <form class="nav-form" method="post" action="{% url 'logout' %}">
@@ -35,18 +36,19 @@
                 {% endif %}
             </nav>
             <details class="mobile-menu">
-                <summary aria-label="Open menu"><span class="burger" aria-hidden="true"></span>Menu</summary>
+                <summary><span class="burger" aria-hidden="true"></span>Menu</summary>
                 <nav aria-label="Mobile navigation">
-                    <a href="{% url 'home' %}">Home</a>
-                    <a href="{% url 'search' %}">Find donors</a>
-                    <a href="{% url 'request_list' %}">Blood requests</a>
+                    <a href="{% url 'home' %}"{% if url_name == 'home' %} aria-current="page"{% endif %}>Home</a>
+                    <a href="{% url 'search' %}"{% if url_name == 'search' %} aria-current="page"{% endif %}>Find donors</a>
+                    <a href="{% url 'request_list' %}"{% if url_name == 'request_list' or url_name == 'request_create' %} aria-current="page"{% endif %}>Blood requests</a>
+                    <a href="{% url 'help' %}"{% if url_name == 'help' %} aria-current="page"{% endif %}>How to use</a>
                     {% if user.is_authenticated %}
-                        <a href="{% url 'dashboard' %}">My donor profile</a>
+                        <a href="{% url 'dashboard' %}"{% if url_name == 'dashboard' %} aria-current="page"{% endif %}>My donor profile</a>
                         <form method="post" action="{% url 'logout' %}">
                             {% csrf_token %}<button class="nav-link" type="submit">Log out</button>
                         </form>
                     {% else %}
-                        <a href="{% url 'login' %}">Log in</a>
+                        <a href="{% url 'login' %}"{% if url_name == 'login' %} aria-current="page"{% endif %}>Log in</a>
                         <a href="{% url 'register' %}">Become a donor</a>
                     {% endif %}
                 </nav>

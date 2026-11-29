@@ -269,6 +269,27 @@ class DonorViewsTests(TestCase):
         self.assertEqual(response.context['active_users'], 3)
         self.assertEqual(response.context['visible_donors'], 2)
 
+    def test_mobile_navigation_marks_current_page_and_names_menu_summary(self):
+        response = self.client.get('/search/')
+        content = response.content.decode()
+        desktop_nav = content.split(
+            '<nav class="desktop-nav" aria-label="Main navigation">', 1
+        )[1].split('</nav>', 1)[0]
+        mobile_nav = content.split(
+            '<nav aria-label="Mobile navigation">', 1
+        )[1].split('</nav>', 1)[0]
+
+        self.assertIn('href="/search/" aria-current="page">Find donors</a>', mobile_nav)
+        self.assertIn('href="/help/">How to use</a>', desktop_nav)
+        self.assertIn('href="/help/">How to use</a>', mobile_nav)
+        self.assertNotIn('<summary aria-label="Open menu"', content)
+
+        help_response = self.client.get('/help/')
+        help_nav = help_response.content.decode().split(
+            '<nav aria-label="Mobile navigation">', 1
+        )[1].split('</nav>', 1)[0]
+        self.assertIn('href="/help/" aria-current="page">How to use</a>', help_nav)
+
     def test_search_filters_hidden_donors_and_matches_case_insensitively(self):
         response = self.client.get('/search/', {
             'blood_group': 'A+',
