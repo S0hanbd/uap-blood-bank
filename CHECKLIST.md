@@ -191,7 +191,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - QUESTION: The first-screen screenshot cannot show card actions until M-12 moves results before filters. Option A: accept the CSS and audit now, then verify the screenshot after M-12. Option B: move results before filters in M-06, duplicating M-12’s scope. Recommend A.
 - **Review:**
 
-### [ ] M-07 Hover effects only on devices that hover
+### [x] M-07 Hover effects only on devices that hover
 - On phones, a tap triggers `:hover`, and the lift stays stuck. In `static/css/site.css`, move every `:hover` rule into one block, `@media (hover: hover) and (pointer: fine) { … }`, placed before the motion section. These rules:
   - `a:hover`, `.desktop-nav … :hover`, `.mobile-menu nav a:hover`;
   - `.button:hover`, `.button-ink:hover`, `.button-outline:hover`;
@@ -204,6 +204,10 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 - Add `-webkit-tap-highlight-color: transparent;` to `.button, .chip, .group-tile`.
 - **Done when:** `grep -n ":hover" static/css/site.css` lists only lines inside that block. Paste the line numbers and the block's start and end lines.
 - **Worker notes:**
+  - Changed: `static/css/site.css` (all hover rules grouped in the fine-pointer media block; tap-highlight disabled for buttons, chips and group tiles); `CHECKLIST.md` (recorded commit-identity instruction).
+  - Checked: `python manage.py test donors` 39 OK; `python manage.py check` no issues; `git diff --check` clean; `:hover` rules at lines 271-284 inside the block at 270-285; `:active` rules remain outside. Mobile audit on port 8003 reported 18 existing baseline findings and no new M-07 findings.
+  - Note: The audit still reports the 21px “Back to log in” target from the M-02 baseline, despite M-05 notes saying targets were clear; all three reset templates currently use `class="text-link"`.
+  - Note: Verified the existing Git author is the configured repository owner; configuration is unchanged and will be used for task commits.
 - **Review:**
 
 ## C. Navigation and structure
