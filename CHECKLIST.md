@@ -73,7 +73,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Note: The first focused run showed `SeedDemoTests.test_seed_demo_is_repeatable_and_creates_expected_data` expected 5 donations at `donors/tests.py:558`, but the data specifies 6; corrected the test expectation and reran successfully.
 - **Review:**
 
-### [ ] M-02 Text-only mobile check script
+### [x] M-02 Text-only mobile check script
 - Create `scripts/mobile_check.mjs`.
   - Node 22+ with **no npm dependencies**.
   - Start headless Chrome or Edge (try `$CHROME`, then the standard Windows, macOS and Linux install paths) with `--headless=new --remote-debugging-port=0` and a temporary `--user-data-dir`.
@@ -104,6 +104,41 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 - Expected baseline: a run against the current site, before any fix, finds about 30 problems. These include footer links 36 px tall, `.brand` 38 px tall, `.button-small` buttons 42 px tall, `.status` text 13.4 px, contrast 4.36:1 on `.status-ok`, contrast 2.81:1 on the empty group tile `strong`, and h1 to h3 on `/requests/`. If your run finds **none** of these, the script is wrong.
 - **Done when:** the baseline run's output is pasted into the notes (it also serves as the baseline audit). `--shot search/@390` writes a PNG, and `--paths /help/` from Git Bash exits 2 with the explanation.
 - **Worker notes:**
+  - Changed: `scripts/mobile_check.mjs` (Node v24.18.0, no npm dependencies).
+  - Checked: `node --check` passed; `python manage.py test donors` 38 OK; `python manage.py check` no issues; `--shot search/@390` wrote a 62,888-byte PNG to the session temp directory; a Git-Bash-rewritten drive path returned exit 2 with the explanation.
+  - Baseline command: `node scripts/mobile_check.mjs --base http://127.0.0.1:8003 --login 20101003:demo-pass-482!` against the isolated M-01 demo database; 30 problems:
+    - FAIL target: a.brand "UAP Blood Bank" height 38px (needs 44px)  [@320,390,768; every page]
+    - FAIL target: a "Find donors" height 36px (needs 44px)  [@320,390,768; every page]
+    - FAIL target: a "Blood requests" height 36px (needs 44px)  [@320,390,768; every page]
+    - FAIL target: a "Become a donor" height 36px (needs 44px)  [@320,390,768; /, /search/, /search/?blood_group=B%2B&compatible=on, /requests/, +6 more]
+    - FAIL target: a "How to use" height 36px (needs 44px)  [@320,390,768; every page]
+    - FAIL target: a "Terms of use" height 36px (needs 44px)  [@320,390,768; every page]
+    - FAIL target: a "Privacy" height 36px (needs 44px)  [@320,390,768; every page]
+    - FAIL small-text: span "# ready" 13.4px (needs 14px)  [@320,390,768; /]
+    - FAIL small-text: span "None yet" 13.4px (needs 14px)  [@320,390,768; /]
+    - FAIL small-text: span.status "Urgent, needed b" 13.4px (needs 14px)  [@320,390,768; /, /requests/, /dashboard/]
+    - FAIL small-text: span.status "Needed by Wed, D" 13.4px (needs 14px)  [@320,390,768; /, /requests/]
+    - FAIL contrast: strong "B-" 2.81:1 (needs 3:1)  [@320,390,768; /]
+    - FAIL contrast: strong "AB-" 2.81:1 (needs 3:1)  [@320,390,768; /]
+    - FAIL small-text: span.status "Can donate now" 13.4px (needs 14px)  [@320,390,768; /search/, /search/?blood_group=B%2B&compatible=on]
+    - FAIL small-text: span.status "Available from D" 13.4px (needs 14px)  [@320,390,768; /search/, /search/?blood_group=B%2B&compatible=on]
+    - FAIL small-text: span.status "Available from J" 13.4px (needs 14px)  [@320,390,768; /search/, /search/?blood_group=B%2B&compatible=on]
+    - FAIL small-text: span.status "Available from F" 13.4px (needs 14px)  [@320,390,768; /search/, /search/?blood_group=B%2B&compatible=on]
+    - FAIL contrast: span.status "Can donate now" 4.36:1 (needs 4.5:1)  [@320,390,768; /search/, /search/?blood_group=B%2B&compatible=on]
+    - FAIL headings: h3 "# bags at Square" skips from h1 to h3  [@320,390,768; /requests/]
+    - FAIL small-text: li "Your password ca" 13.9px (needs 14px)  [@320,390,768; /register/]
+    - FAIL small-text: li "Your password mu" 13.9px (needs 14px)  [@320,390,768; /register/]
+    - FAIL small-text: div.help-text "Enter the same p" 13.9px (needs 14px)  [@320,390,768; /register/]
+    - FAIL small-text: p.help-text "By creating an a" 13.9px (needs 14px)  [@320,390,768; /register/]
+    - FAIL small-text: a "Terms of use" 13.9px (needs 14px)  [@320,390,768; /register/]
+    - FAIL small-text: a "Privacy notice" 13.9px (needs 14px)  [@320,390,768; /register/]
+    - FAIL target: a "Back to log in" height 21px (needs 44px)  [@320,390,768; /password-reset/]
+    - FAIL target: a.button "Call ###########" height 42px (needs 44px)  [@320,390,768; /, /search/?blood_group=B%2B&compatible=on, /requests/, /dashboard/]
+    - FAIL target: a "My donor profile" height 36px (needs 44px)  [@320,390,768; /, /search/?blood_group=B%2B&compatible=on, /requests/, /requests/new/, +2 more]
+    - FAIL target: a.button "WhatsApp" height 42px (needs 44px)  [@320,390,768; /search/?blood_group=B%2B&compatible=on]
+    - FAIL target: button.button "Confirm donor" height 42px (needs 44px)  [@320,390,768; /search/?blood_group=B%2B&compatible=on]
+    - 30 problem(s).
+  - Note: The default local server at port 8000 has four unrelated users and no 20101003 demo user; used the isolated seeded database on port 8003 without modifying `db.sqlite3`.
 - **Review:**
 
 ## B. Layout and touch
