@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Find donors | UAP Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <h1>Find a blood donor</h1>
+    <p>Donors who can give today are listed first. Log in to see phone numbers.</p>
+</section>
+
+<div class="search-layout">
+    <form class="panel panel-pad filters" method="get" action="{% url 'search' %}" aria-label="Filter donors">
+        <fieldset class="group-picker">
+            <legend>Patient blood group</legend>
+            <div>
+                {% for radio in search_form.blood_group %}
+                    <label for="{{ radio.id_for_label }}">
+                        <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" id="{{ radio.id_for_label }}"{% if radio.data.selected or not search_form.is_bound and radio.data.value == 'ALL' %} checked{% endif %}>
+                        <span class="chip">{% if radio.data.value == 'ALL' %}All{% else %}{{ radio.choice_label }}{% endif %}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        <label class="check-field" for="{{ search_form.compatible.id_for_label }}">
+            {{ search_form.compatible }} {{ search_form.compatible.label }}
+        </label>
+        <div class="form-field">
+            <label for="{{ search_form.area.id_for_label }}">{{ search_form.area.label }}</label>{{ search_form.area }}
+        </div>
+        <div class="form-field">
+            <label for="{{ search_form.q.id_for_label }}">{{ search_form.q.label }}</label>{{ search_form.q }}
+        </div>
+        {% for field in search_form %}{% for error in field.errors %}<p class="field-error">{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
+        <button class="button" type="submit">Show donors</button>
+        {% if search_form.is_bound %}<a class="text-link" href="{% url 'search' %}">Clear filters</a>{% endif %}
+    </form>
+
+    <section aria-labelledby="results-title">
+        <div class="results-head">
+            <h2 id="results-title">{{ page_obj.paginator.count }} donor{{ page_obj.paginator.count|pluralize }}</h2>
+            {% if not user.is_authenticated %}<p><a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in</a> to see contact details</p>{% endif %}
+        </div>
+        {% if page_obj.object_list %}
+            <ul class="donor-list">
+                {% for donor in page_obj %}
+                    <li class="panel donor-card">
+                        <span class="blood-type" aria-label="Blood group {{ donor.blood_group }}">{{ donor.blood_group }}</span>
+                        <div>
+                            <h3>{{ donor.user.full_name }}</h3>
+                            <p class="donor-meta">{{ donor.department }}, batch {{ donor.batch_name }}</p>
+                        </div>
+                        <div class="donor-actions">
+                            {% if user.is_authenticated %}
+                                <a class="button button-small" href="tel:{{ donor.user.phone }}" aria-label="Call {{ donor.user.full_name }} at {{ donor.user.phone }}">Call {{ donor.user.phone }}</a>
+                                <a class="button button-small button-outline" href="https://wa.me/{{ donor.user.whatsapp_number }}" target="_blank" rel="noopener">WhatsApp</a>
+                                {% if user.pk != donor.user_id %}
+                                    <form method="post" action="{% url 'confirm' donor.id %}">
+                                        {% csrf_token %}<button class="button button-small button-outline" type="submit" title="Confirm you reached this donor and they agreed to help">Confirm donor</button>
+                                    </form>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        <div class="donor-foot">
+                            {% if donor.is_eligible %}
+                                <span class="status status-ok">Can donate now</span>
+                            {% else %}
+                                <span class="status status-wait">Available from {{ donor.next_eligible_date|date:'M j' }}</span>
+                            {% endif %}
+                            <span>{{ donor.area }}</span>
+                            {% if donor.confirmations_today %}<span>Confirmed by {{ donor.confirmations_today }} member{{ donor.confirmations_today|pluralize }} today</span>{% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if page_obj.has_other_pages %}
+                <nav class="pagination" aria-label="Result pages">
+                    {% if page_obj.has_previous %}
+                        <a class="button button-outline button-small" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous page</a>
+                    {% endif %}
+                    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                    {% if page_obj.has_next %}
+                        <a class="button button-outline button-small" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next page</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="panel empty-state">
+                <h3>No donors match these filters</h3>
+                <p>Turn on compatible blood groups, choose another area, or post a request so donors can reach you.</p>
+                <a class="button" href="{% url 'request_create' %}">Post a blood request</a>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

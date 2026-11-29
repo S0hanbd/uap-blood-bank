@@ -1,0 +1,93 @@
+from datetime import timedelta
+
+from django import forms
+from django.contrib.auth.forms import UserCreationForm
+from django.utils import timezone
+
+from .models import BloodRequest, DonorProfile, Donation, User
+
+
+class RegisterForm(UserCreationForm):
+    username = None
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ('uap_id', 'full_name', 'email', 'phone')
+
+
+class DonorProfileForm(forms.ModelForm):
+    class Meta:
+        model = DonorProfile
+        fields = ('blood_group', 'department', 'batch_name', 'area')
+
+
+class DonationForm(forms.ModelForm):
+    def __init__(self, *args, donor, **kwargs):
+        self.donor = donor
+        super().__init__(*args, **kwargs)
+
+    class Meta:
+        model = Donation
+        fields = ('date', 'location')
+        widgets = {'date': forms.DateInput(attrs={'type': 'date'})}
+
+    def clean_date(self):
+        donation_date = self.cleaned_data['date']
+        today = timezone.localdate()
+
+        if donation_date > today:
+            raise forms.ValidationError('Donation date cannot be in the future.')
+        if not self.donor.is_eligible:
+            raise forms.ValidationError('You are not yet eligible to donate.')
+        next_eligible_date = self.donor.next_eligible_date
+        if next_eligible_date and donation_date < next_eligible_date:
+            raise forms.ValidationError('Donation date is within the 90-day cooldown.')
+
+        return donation_date
+
+
+class SearchForm(forms.Form):
+    blood_group = forms.ChoiceField(
+        choices=(('ALL', 'All blood groups'), *DonorProfile.BLOOD_GROUP_CHOICES),
+        required=False,
+        initial='ALL',
+        widget=forms.RadioSelect,
+    )
+    area = forms.ChoiceField(
+        choices=(('', 'All areas'), *DonorProfile.AREA_CHOICES),
+        required=False,
+    )
+    q = forms.CharField(
+        required=False,
+        label='Name, UAP ID or department',
+        widget=forms.TextInput(attrs={'placeholder': 'e.g. CSE or Rahim', 'type': 'search'}),
+    )
+    compatible = forms.BooleanField(
+        required=False,
+        label='Include every compatible blood group',
+    )
+
+
+class BloodRequestForm(forms.ModelForm):
+    class Meta:
+        model = BloodRequest
+        fields = ('blood_group', 'units', 'hospital', 'area', 'needed_by', 'contact_phone', 'note')
+        labels = {'note': 'Details (optional)'}
+        widgets = {
+            'blood_group': forms.RadioSelect,
+            'needed_by': forms.DateInput(attrs={'type': 'date'}),
+            'hospital': forms.TextInput(attrs={'placeholder': 'e.g. Dhaka Medical College Hospital'}),
+            'note': forms.Textarea(attrs={
+                'rows': 3,
+                'placeholder': 'Patient condition, ward or bed number, best time to call',
+            }),
+        }
+
+    def clean_needed_by(self):
+        needed_by = self.cleaned_data['needed_by']
+        today = timezone.localdate()
+        if needed_by < today:
+            raise forms.ValidationError('The date cannot be in the past.')
+        if needed_by > today + timedelta(days=60):
+            raise forms.ValidationError('Post requests for the next 60 days only.')
+        return needed_by

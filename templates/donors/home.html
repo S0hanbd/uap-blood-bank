@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}UAP Blood Bank | Find a blood donor fast{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div>
+        <h1>Find a blood donor on campus, today.</h1>
+        <p class="lede">A directory of UAP students and staff who are ready to donate. Choose the patient's blood group to see who can help, then call them directly.</p>
+        <div class="hero-actions">
+            <a class="button" href="{% url 'request_create' %}">Post an urgent request</a>
+            <a class="button button-outline" href="{% url 'register' %}">Register as a donor</a>
+        </div>
+        <p class="hero-note">Donors become available again 90 days after each donation. The directory tracks this for you.</p>
+    </div>
+
+    <section class="group-board" aria-labelledby="board-title">
+        <div class="group-board-head">
+            <h2 id="board-title">Donors ready now</h2>
+            <p>Choose a blood group</p>
+        </div>
+        <div class="group-grid">
+            {% for code, ready in blood_groups %}
+                <a class="group-tile{% if not ready %} is-empty{% endif %}" style="--i: {{ forloop.counter0 }}" href="{% url 'search' %}?blood_group={{ code|urlencode }}">
+                    <strong>{{ code }}</strong>
+                    <span>{% if ready %}{{ ready }} ready{% else %}None yet{% endif %}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+</section>
+
+<p class="stat-line">So far {{ active_users }} member{{ active_users|pluralize }} have joined, {{ visible_donors }} of them are listed as donors, and they have recorded {{ total_donations }} donation{{ total_donations|pluralize }}.{% if open_request_count %} <a href="{% url 'request_list' %}">{{ open_request_count }} request{{ open_request_count|pluralize }} {{ open_request_count|pluralize:"is,are" }} open right now.</a>{% endif %}</p>
+
+{% if open_requests %}
+<section class="section-block" aria-labelledby="requests-title">
+    <div class="section-head">
+        <h2 id="requests-title">People who need blood now</h2>
+        <a class="text-link" href="{% url 'request_list' %}">See all requests</a>
+    </div>
+    <ul class="request-list">
+        {% for blood_request in open_requests %}
+            {% include 'donors/_request_card.html' %}
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<section class="section-block" aria-labelledby="how-title">
+    <div class="section-head"><h2 id="how-title">How it works</h2></div>
+    <ol class="steps">
+        <li><h3>Search by blood group</h3><p>Pick the patient's group and area. Donors who are eligible today are listed first.</p></li>
+        <li><h3>Call the donor</h3><p>Log in to see phone numbers and WhatsApp links, then agree on a time and hospital.</p></li>
+        <li><h3>Confirm and record</h3><p>Confirm the donor afterwards. Donors log the donation so their 90-day rest starts.</p></li>
+    </ol>
+</section>
+{% endblock %}

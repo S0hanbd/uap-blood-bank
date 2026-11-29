@@ -1,0 +1,41 @@
+<li class="panel request-card{% if not blood_request.is_active %} is-closed{% endif %}">
+    <span class="blood-type" aria-label="Blood group {{ blood_request.blood_group }}">{{ blood_request.blood_group }}</span>
+    <div>
+        <h3>{{ blood_request.units }} bag{{ blood_request.units|pluralize }} at {{ blood_request.hospital }}</h3>
+        {% if blood_request.is_urgent %}
+            <span class="status status-urgent">Urgent, needed by {{ blood_request.needed_by|date:'D, M j' }}</span>
+        {% elif blood_request.is_active %}
+            <span class="status status-wait">Needed by {{ blood_request.needed_by|date:'D, M j' }}</span>
+        {% else %}
+            <span class="status status-done">{{ blood_request.get_status_display }}</span>
+        {% endif %}
+        <dl>
+            <dt>Area</dt><dd>{{ blood_request.area }}</dd>
+            <dt>Donors</dt><dd>{{ blood_request.compatible_groups|join:", " }}</dd>
+            {% if user.is_authenticated %}
+                <dt>Contact</dt><dd>{{ blood_request.requester.full_name }}, <a href="tel:{{ blood_request.contact_phone }}">{{ blood_request.contact_phone }}</a></dd>
+            {% endif %}
+        </dl>
+    </div>
+    {% if blood_request.note %}<p class="request-note">{{ blood_request.note }}</p>{% endif %}
+    <div class="request-actions">
+        {% if not user.is_authenticated %}
+            <p class="locked-note"><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Log in</a> to see who to call.</p>
+        {% elif user.pk == blood_request.requester_id %}
+            {% if blood_request.is_active %}
+                <form method="post" action="{% url 'request_close' blood_request.pk %}">
+                    {% csrf_token %}<input type="hidden" name="status" value="fulfilled">
+                    {% if close_next %}<input type="hidden" name="next" value="{{ close_next }}">{% endif %}
+                    <button class="button button-small button-ink" type="submit">Mark fulfilled</button>
+                </form>
+                <form method="post" action="{% url 'request_close' blood_request.pk %}">
+                    {% csrf_token %}<input type="hidden" name="status" value="cancelled">
+                    {% if close_next %}<input type="hidden" name="next" value="{{ close_next }}">{% endif %}
+                    <button class="button button-small button-outline" type="submit">Cancel request</button>
+                </form>
+            {% endif %}
+        {% elif blood_request.is_active %}
+            <a class="button button-small" href="tel:{{ blood_request.contact_phone }}">Call {{ blood_request.contact_phone }}</a>
+        {% endif %}
+    </div>
+</li>

@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}My donor profile | UAP Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <h1>Hi, {{ user.full_name|default:user.uap_id }}</h1>
+    <p>{% if donor %}Keep your details current so people can reach you when it matters.{% else %}Add your blood group and area to appear in the donor directory.{% endif %}</p>
+</section>
+
+{% if donor %}
+    <section class="panel panel-pad dash-status" aria-label="Donation status">
+        <span class="blood-type blood-type-lg">{{ donor.blood_group }}</span>
+        <div>
+            {% if donor.is_eligible %}
+                <h2>You can donate now</h2>
+                <p>{% if donor.is_hidden %}Your profile is hidden, so nobody can find you in search.{% else %}You're listed in search, so people looking for {{ donor.blood_group }} can call you.{% endif %}</p>
+            {% else %}
+                <h2>{{ donor.days_until_eligible }} day{{ donor.days_until_eligible|pluralize }} until you can donate again</h2>
+                <p>You can donate again on {{ donor.next_eligible_date|date:'l, F j' }}.</p>
+            {% endif %}
+            <div class="meter{% if donor.is_eligible %} is-full{% endif %}" role="progressbar" aria-label="90-day rest period" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ donor.cooldown_percent }}">
+                <span style="width: {{ donor.cooldown_percent }}%"></span>
+            </div>
+        </div>
+        <form method="post">
+            {% csrf_token %}<input type="hidden" name="action" value="toggle_visibility">
+            <button class="button button-outline" type="submit">{% if donor.is_hidden %}Show me in search{% else %}Hide me from search{% endif %}</button>
+        </form>
+    </section>
+{% endif %}
+
+{% if matching_requests %}
+    <section class="section-block" style="margin-top: 2rem" aria-labelledby="match-title">
+        <div class="section-head">
+            <h2 id="match-title">Requests you can help with</h2>
+            <a class="text-link" href="{% url 'request_list' %}">All requests</a>
+        </div>
+        <ul class="request-list">
+            {% for blood_request in matching_requests %}{% include 'donors/_request_card.html' %}{% endfor %}
+        </ul>
+    </section>
+{% endif %}
+
+{% if my_requests %}
+    <section class="section-block" style="margin-top: 2rem" aria-labelledby="mine-title">
+        <div class="section-head">
+            <h2 id="mine-title">Your open requests</h2>
+            <a class="text-link" href="{% url 'request_create' %}">Post another</a>
+        </div>
+        <ul class="request-list">
+            {% with close_next='dashboard' %}
+                {% for blood_request in my_requests %}{% include 'donors/_request_card.html' %}{% endfor %}
+            {% endwith %}
+        </ul>
+    </section>
+{% endif %}
+
+<div class="dash-grid section-block" style="margin-top: 2rem">
+    <section class="panel panel-pad" aria-labelledby="profile-title">
+        <h2 id="profile-title">{% if donor %}Donor details{% else %}Become a donor{% endif %}</h2>
+        <form class="stacked-form" method="post" novalidate>
+            {% csrf_token %}<input type="hidden" name="action" value="save_profile">
+            {% if profile_form.non_field_errors %}<div class="form-errors" role="alert">{{ profile_form.non_field_errors }}</div>{% endif %}
+            <div class="form-row">
+                {% for field in profile_form %}
+                    <div class="form-field{% if field.errors %} has-error{% endif %}">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+            <button class="button" type="submit">{% if donor %}Save details{% else %}Join the directory{% endif %}</button>
+        </form>
+        {% if donor %}
+            <dl class="facts">
+                <div><dt>Phone shown to members</dt><dd>{{ user.phone }}</dd></div>
+                <div><dt>Last donation</dt><dd>{{ donor.last_donation_date|date:'M j, Y'|default:'Not recorded' }}</dd></div>
+                <div><dt>Total donations</dt><dd>{{ donations|length }}</dd></div>
+            </dl>
+        {% endif %}
+    </section>
+
+    {% if donor %}
+        <section class="panel panel-pad" aria-labelledby="donation-title">
+            <h2 id="donation-title">Record a donation</h2>
+            {% if donor.is_eligible %}
+                <p class="muted">Log each donation so your 90-day rest is tracked and you are listed correctly.</p>
+                <form class="stacked-form" method="post" novalidate>
+                    {% csrf_token %}<input type="hidden" name="action" value="record_donation">
+                    {% if donation_form.non_field_errors %}<div class="form-errors" role="alert">{{ donation_form.non_field_errors }}</div>{% endif %}
+                    {% for field in donation_form %}
+                        <div class="form-field{% if field.errors %} has-error{% endif %}">
+                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                            {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button class="button" type="submit">Record donation</button>
+                </form>
+            {% else %}
+                <p class="muted">You can record your next donation from {{ donor.next_eligible_date|date:'F j, Y' }}.</p>
+            {% endif %}
+
+            <h3 style="margin-top: 1.75rem">Donation history</h3>
+            {% if donations %}
+                <ul class="history">
+                    {% for donation in donations %}
+                        <li><strong>{{ donation.date|date:'M j, Y' }}</strong><span class="muted">{{ donation.location }}</span></li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">No donations recorded yet.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+
+<section class="danger-zone" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete account</h2>
+    <p>This removes your account, donor details, donation history, confirmations and blood requests.</p>
+    <a class="text-link danger-link" href="{% url 'delete_account' %}">Delete my account</a>
+</section>
+{% endblock %}

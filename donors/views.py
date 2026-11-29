@@ -1,0 +1,245 @@
+from datetime import timedelta
+
+from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import BooleanField, Case, Count, F, Q, Value, When
+from django.http import HttpResponseNotAllowed
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from .forms import BloodRequestForm, DonationForm, DonorProfileForm, RegisterForm, SearchForm
+from .models import (
+    COMPATIBLE_DONORS,
+    BloodRequest,
+    Donation,
+    DonorProfile,
+    User,
+    can_donate_to,
+    create_confirmation,
+)
+
+
+def home(request):
+    today = timezone.localdate()
+    ready = dict(
+        DonorProfile.objects.filter(is_hidden=False)
+        .filter(Q(last_donation_date__isnull=True) | Q(last_donation_date__lte=today - timedelta(days=90)))
+        .values_list('blood_group')
+        .annotate(total=Count('pk'))
+    )
+    return render(request, 'donors/home.html', {
+        'blood_groups': [(code, ready.get(code, 0)) for code, _ in DonorProfile.BLOOD_GROUP_CHOICES],
+        'search_form': SearchForm(),
+        'total_donations': Donation.objects.count(),
+        'active_users': User.objects.filter(is_active=True).count(),
+        'visible_donors': DonorProfile.objects.filter(is_hidden=False).count(),
+        'open_requests': BloodRequest.objects.active()[:3],
+        'open_request_count': BloodRequest.objects.active().count(),
+    })
+
+
+def search(request):
+    today = timezone.localdate()
+    form = SearchForm(request.GET or None)
+    donors = DonorProfile.objects.filter(is_hidden=False).select_related('user').annotate(
+        eligible_for_search=Case(
+            When(last_donation_date__isnull=True, then=Value(True)),
+            When(last_donation_date__lte=today - timedelta(days=90), then=Value(True)),
+            default=Value(False),
+            output_field=BooleanField(),
+        ),
+        confirmations_today=Count(
+            'confirmations',
+            filter=Q(confirmations__date=today),
+        ),
+    ).order_by(
+        '-eligible_for_search',
+        F('last_donation_date').asc(nulls_first=True),
+    )
+
+    if not form.is_bound or form.is_valid():
+        filters = form.cleaned_data if form.is_bound else {}
+        blood_group = filters.get('blood_group')
+        area = filters.get('area')
+        query = filters.get('q')
+        if blood_group and blood_group != 'ALL':
+            if filters.get('compatible'):
+                donors = donors.filter(blood_group__in=COMPATIBLE_DONORS[blood_group])
+            else:
+                donors = donors.filter(blood_group=blood_group)
+        if area:
+            donors = donors.filter(area=area)
+        if query:
+            donors = donors.filter(
+                Q(user__full_name__icontains=query)
+                | Q(user__uap_id__icontains=query)
+                | Q(department__icontains=query)
+                | Q(area__icontains=query)
+            )
+    else:
+        donors = donors.none()
+
+    query_params = request.GET.copy()
+    query_params.pop('page', None)
+    page_obj = Paginator(donors, 20).get_page(request.GET.get('page'))
+    return render(request, 'donors/search.html', {
+        'search_form': form,
+        'page_obj': page_obj,
+        'query_string': query_params.urlencode(),
+    })
+
+
+@login_required
+def confirm(request, donor_id):
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    donor = get_object_or_404(DonorProfile, pk=donor_id, is_hidden=False)
+    try:
+        create_confirmation(request.user, donor)
+    except ValidationError as error:
+        messages.error(request, ' '.join(error.messages))
+    else:
+        messages.success(request, 'Donor confirmation recorded.')
+    return redirect('search')
+
+
+def register(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    form = RegisterForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        user = form.save()
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        messages.success(request, 'Your account has been created.')
+        return redirect('dashboard')
+    return render(request, 'donors/register.html', {'form': form})
+
+
+@login_required
+def dashboard(request):
+    try:
+        donor = request.user.donor_profile
+    except DonorProfile.DoesNotExist:
+        donor = None
+
+    profile_form = DonorProfileForm(instance=donor)
+    donation_form = DonationForm(donor=donor) if donor else None
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'save_profile':
+            profile_form = DonorProfileForm(request.POST, instance=donor)
+            if profile_form.is_valid():
+                donor = profile_form.save(commit=False)
+                donor.user = request.user
+                donor.save()
+                messages.success(request, 'Your donor profile has been saved.')
+                return redirect('dashboard')
+        elif action == 'record_donation':
+            if donor is None:
+                messages.error(request, 'Create a donor profile before recording a donation.')
+                return redirect('dashboard')
+
+            with transaction.atomic():
+                donor = DonorProfile.objects.select_for_update().get(pk=donor.pk)
+                donation_form = DonationForm(request.POST, donor=donor)
+                if donation_form.is_valid():
+                    donation = donation_form.save(commit=False)
+                    donation.donor = donor
+                    donation.save()
+                    donor.last_donation_date = donation.date
+                    donor.save(update_fields=['last_donation_date'])
+                    messages.success(request, 'Your donation has been recorded.')
+                    return redirect('dashboard')
+        elif action == 'toggle_visibility' and donor is not None:
+            donor.is_hidden = not donor.is_hidden
+            donor.save(update_fields=['is_hidden'])
+            state = 'hidden' if donor.is_hidden else 'visible'
+            messages.success(request, f'Your donor profile is now {state}.')
+            return redirect('dashboard')
+
+    donations = donor.donations.order_by('-date', '-pk') if donor else Donation.objects.none()
+    matching_requests = (
+        BloodRequest.objects.active()
+        .filter(blood_group__in=can_donate_to(donor.blood_group))
+        .exclude(requester=request.user)[:4]
+        if donor else []
+    )
+    return render(request, 'donors/dashboard.html', {
+        'profile_form': profile_form,
+        'donation_form': donation_form,
+        'donor': donor,
+        'donations': donations,
+        'matching_requests': matching_requests,
+        'my_requests': request.user.blood_requests.filter(status=BloodRequest.OPEN),
+    })
+
+
+@login_required
+def delete_account(request):
+    if request.method == 'POST':
+        user = request.user
+        logout(request)
+        user.delete()
+        messages.success(request, 'Your account has been deleted.')
+        return redirect('home')
+    if request.method != 'GET':
+        return HttpResponseNotAllowed(['GET', 'POST'])
+    return render(request, 'donors/delete_confirm.html')
+
+
+def request_list(request):
+    blood_requests = BloodRequest.objects.active().select_related('requester')
+    blood_group = request.GET.get('blood_group', '')
+    if blood_group in COMPATIBLE_DONORS:
+        blood_requests = blood_requests.filter(blood_group=blood_group)
+    else:
+        blood_group = ''
+    return render(request, 'donors/request_list.html', {
+        'blood_requests': blood_requests,
+        'selected_group': blood_group,
+        'blood_groups': [code for code, _ in DonorProfile.BLOOD_GROUP_CHOICES],
+    })
+
+
+@login_required
+def request_create(request):
+    form = BloodRequestForm(request.POST or None, initial={
+        'contact_phone': request.user.phone,
+        'needed_by': timezone.localdate(),
+    })
+    if request.method == 'POST' and form.is_valid():
+        blood_request = form.save(commit=False)
+        blood_request.requester = request.user
+        blood_request.save()
+        messages.success(request, 'Your request is posted. Donors who match can now see it.')
+        return redirect('request_list')
+    return render(request, 'donors/request_form.html', {'form': form})
+
+
+@login_required
+def request_close(request, request_id):
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    blood_request = get_object_or_404(
+        BloodRequest,
+        pk=request_id,
+        requester=request.user,
+        status=BloodRequest.OPEN,
+    )
+    status = request.POST.get('status')
+    if status in {BloodRequest.FULFILLED, BloodRequest.CANCELLED}:
+        blood_request.status = status
+        blood_request.save(update_fields=['status'])
+        messages.success(request, f'Request marked as {blood_request.get_status_display().lower()}.')
+    else:
+        messages.error(request, 'Choose whether the request was fulfilled or cancelled.')
+    # Only the dashboard is an allowed return target, which avoids an open redirect.
+    return redirect('dashboard' if request.POST.get('next') == 'dashboard' else 'request_list')

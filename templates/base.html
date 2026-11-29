@@ -1,0 +1,90 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#FFFFFF">
+    <meta name="description" content="{% block description %}Find a willing blood donor in the UAP community by blood group and area, or register as a donor.{% endblock %}">
+    <title>{% block title %}UAP Blood Bank{% endblock %}</title>
+    <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="{% url 'home' %}">
+                <img src="{% static 'img/favicon.svg' %}" alt="" width="26" height="26">
+                <span>UAP Blood Bank</span>
+            </a>
+            {% with url_name=request.resolver_match.url_name %}
+            <nav class="desktop-nav" aria-label="Main navigation">
+                <a href="{% url 'search' %}"{% if url_name == 'search' %} aria-current="page"{% endif %}>Find donors</a>
+                <a href="{% url 'request_list' %}"{% if url_name == 'request_list' or url_name == 'request_create' %} aria-current="page"{% endif %}>Blood requests</a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'dashboard' %}"{% if url_name == 'dashboard' %} aria-current="page"{% endif %}>My donor profile</a>
+                    <form class="nav-form" method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}<button class="nav-link" type="submit">Log out</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}"{% if url_name == 'login' %} aria-current="page"{% endif %}>Log in</a>
+                    <a class="button button-small" href="{% url 'register' %}">Become a donor</a>
+                {% endif %}
+            </nav>
+            <details class="mobile-menu">
+                <summary aria-label="Open menu"><span class="burger" aria-hidden="true"></span>Menu</summary>
+                <nav aria-label="Mobile navigation">
+                    <a href="{% url 'home' %}">Home</a>
+                    <a href="{% url 'search' %}">Find donors</a>
+                    <a href="{% url 'request_list' %}">Blood requests</a>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}">My donor profile</a>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}<button class="nav-link" type="submit">Log out</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}">Log in</a>
+                        <a href="{% url 'register' %}">Become a donor</a>
+                    {% endif %}
+                </nav>
+            </details>
+            {% endwith %}
+        </div>
+    </header>
+
+    <main id="main-content" class="container">
+        {% if messages %}
+            <div class="messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="message message-{{ message.tags }}" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div>
+                <p class="footer-brand">UAP Blood Bank</p>
+                <p>A donor directory run by and for the University of Asia Pacific community.</p>
+            </div>
+            <div>
+                <p class="footer-title">Before you donate</p>
+                <p>Wait at least 90 days between whole-blood donations. Eat, drink water and rest well the day before.</p>
+            </div>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="{% url 'search' %}">Find donors</a>
+                <a href="{% url 'request_list' %}">Blood requests</a>
+                {% if user.is_authenticated %}<a href="{% url 'dashboard' %}">My donor profile</a>{% else %}<a href="{% url 'register' %}">Become a donor</a>{% endif %}
+                <a href="{% url 'help' %}">How to use</a>
+                <a href="{% url 'terms' %}">Terms of use</a>
+                <a href="{% url 'privacy' %}">Privacy</a>
+            </nav>
+        </div>
+    </footer>
+</body>
+</html>

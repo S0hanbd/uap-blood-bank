@@ -1,0 +1,277 @@
+# Checklist: full mobile accessibility
+
+**Goal:** every page of UAP Blood Bank works fully on phones (320 to 430 px wide, plus landscape) and tablets. It works with touch, a keyboard and a screen reader (TalkBack, VoiceOver), and meets WCAG 2.2 AA.
+
+**Worker:** read [AGENTS.md](AGENTS.md) first. **Reviewer:** Claude, using the `checklist-handoff` skill.
+
+> **Revised 2026-11-29 after an egm review** (reports in `docs/egm/`; the first version is archived in `docs/checklists/2026-11-29-mobile-v1.md`). Task numbers changed. If you started the old M-01, start again from the new M-01. The main change: checks are now **one text-only script plus Django tests**. Screenshots are only for the three tasks marked 📷, and only one first-screen image each.
+
+## How this file works
+
+| Mark | Meaning | Who sets it |
+|---|---|---|
+| `[ ]` | Not started | Reviewer |
+| `[~]` | In progress | Worker |
+| `[x]` | Done, checks pass | Worker |
+| `[!]` | Blocked, or a question for the reviewer | Worker |
+| `[v]` | Reviewed and accepted | Reviewer only |
+| `[r]` | Reopened; see the Review line | Reviewer only |
+
+Every task ends with two lines. Only write on your own line, append, and never delete earlier notes:
+
+```
+- **Worker notes:** what you changed (files), the check output, anything odd. Start a question with "QUESTION:".
+- **Review:** reviewer only.
+```
+
+## Checks for every task
+
+1. `python manage.py test donors`: all pass.
+2. `python manage.py check`: no issues.
+3. After M-02: `node scripts/mobile_check.mjs --login 20101003:demo-pass-482!`. The `FAIL` lines the task targets are gone, and no new `FAIL` lines appear. Paste only the changed lines into your notes, not the whole output.
+4. 📷 tasks only: one screenshot with `--shot`, saved to `docs/mobile-screens/`.
+
+Don't take other screenshots and don't run Lighthouse. They cost time and add nothing these checks miss.
+
+---
+
+## A. Tools (do these first)
+
+### [ ] M-01 Demo data command
+- Create `donors/management/__init__.py`, `donors/management/commands/__init__.py` and `donors/management/commands/seed_demo.py` (a `BaseCommand`).
+- It must **refuse to run when `settings.DEBUG` is False**, by raising `CommandError('Refusing to add demo data with DEBUG=False.')`.
+- It must be safe to run twice. Use `get_or_create` / `update_or_create`, and only create requests if none exist.
+- Password for every demo user: `demo-pass-482!`. Email `<uap_id>@example.com`. Phone `0171` followed by the row index padded to 7 digits.
+- Donors (uap_id, name, group, department, area, days since last donation (blank = never), hidden). Create a `Donation` with location "UAP Blood Bank Center" for each donor with a last-donation date:
+
+  | uap_id | name | group | dept | area | days | hidden |
+  |---|---|---|---|---|---|---|
+  | 20101001 | Nusrat Jahan | O+ | CSE | Dhanmondi | | no |
+  | 20101002 | Tanvir Hasan | A+ | EEE | Mirpur | 120 | no |
+  | 20101003 | Farhana Akter | B+ | Architecture | Green Road | 30 | no |
+  | 20101004 | Rakib Chowdhury | O- | Civil | Uttara | 95 | no |
+  | 20101005 | Sadia Islam | AB+ | Pharmacy | Farmgate | | no |
+  | 20101006 | Mahmudul Karim | B- | BBA | Mohammadpur | 60 | no |
+  | 20101007 | Ayesha Siddiqua | A- | Law | Gulshan | | no |
+  | 20101008 | Imran Hossain | O+ | CSE | Banani | 10 | no |
+  | 20101009 | Lamia Rahman | B+ | English | Dhanmondi | 200 | no |
+  | 20101010 | Hidden Donor | AB- | Mathematics | Uttara | | yes |
+
+  Also add user `20101011` "No Profile Yet", with **no** donor profile.
+- Blood requests (requester, group, bags, hospital, area, needed in N days, phone, note):
+  - 20101002, B+, 2, "Square Hospital", Dhanmondi, 0, 01710000001, "Surgery at 4 pm. Ward 6, bed 12. Call before coming."
+  - 20101005, O-, 1, "Dhaka Medical College Hospital", Farmgate, 3, 01710000004, (no note)
+  - 20101001, A+, 3, "BangabandhuSheikhMujibMedicalUniversityHospitalBlockD" (long and unbroken, on purpose, to test wrapping), Dhanmondi, 10, 01710000000, (no note)
+- Test `SeedDemoTests`:
+  - with `override_settings(DEBUG=True)`, running it twice gives 11 users and 3 requests, and 20101010 is hidden;
+  - with `DEBUG=False`, it raises `CommandError`.
+- **Done when:** the test passes, and `python manage.py seed_demo` prints how to log in.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-02 Text-only mobile check script
+- Create `scripts/mobile_check.mjs`.
+  - Node 22+ with **no npm dependencies**.
+  - Start headless Chrome or Edge (try `$CHROME`, then the standard Windows, macOS and Linux install paths) with `--headless=new --remote-debugging-port=0` and a temporary `--user-data-dir`.
+  - Read the `DevTools listening on ws://…` line from stderr, then talk to the page over the built-in `WebSocket` (Chrome DevTools Protocol).
+  - Delete the temporary profile on exit.
+- Before checking, turn on `Emulation.setTouchEmulationEnabled` and emulate `prefers-reduced-motion: reduce`, so entrance animations don't move elements during measurement.
+- Options:
+  - `--base` (default `http://127.0.0.1:8000`).
+  - `--widths` (default `320,390,768`; accept `844x390` for landscape). Set `mobile: true` in `Emulation.setDeviceMetricsOverride` when the smaller side is under 700.
+  - `--paths` (comma separated). Accept paths without the leading slash: Git Bash rewrites `/help/` to `C:/Program Files/Git/help/`, so detect a drive letter and exit 2 with that explanation.
+  - `--login uap:password` (fill and submit `/login/`, then also check the member pages).
+  - `--shot path@size` with optional `--out dir` (one first-screen PNG, honouring `--login`).
+- Default public pages: `/`, `/search/`, `/search/?blood_group=B%2B&compatible=on`, `/requests/`, `/register/`, `/login/`, `/password-reset/`, `/help/`, `/terms/`, `/privacy/`.
+  Default member pages: `/`, `/search/?blood_group=B%2B&compatible=on`, `/requests/`, `/requests/new/`, `/dashboard/`, `/account/delete/`.
+- Checks run inside the page (one `Runtime.evaluate`):
+  1. **http:** the navigation response status is not 200 (`performance.getEntriesByType('navigation')[0].responseStatus`).
+  2. **overflow:** `document.documentElement.scrollWidth > innerWidth`. Name the innermost elements whose right edge passes the viewport.
+  3. **target:** a visible `a[href]`, `button`, input, `select`, `textarea`, `summary` or `[role=button]` under 44 px tall or wide. For a radio or checkbox, measure its `label`. Exempt inline links inside a sentence: the link is `display: inline` and its parent `P`, `LI`, `DD`, `TD` or `SPAN` has more text than the link.
+  4. **small-text:** visible text with a computed `font-size` under 14 px. Skip `.visually-hidden` and `.skip-link`.
+  5. **contrast:** text colour against the nearest ancestor with a solid background (skip it when a `background-image` is found first). Fail under 4.5:1, or under 3:1 for large text (24 px and up, or 18.66 px bold).
+  6. **headings:** not exactly one visible `h1`, or a skipped level (for example h1 to h3).
+  7. **label:** a form field with no `labels`, `aria-label` or `aria-labelledby`.
+  8. **viewport:** missing viewport meta, or one containing `user-scalable=no` or `maximum-scale=1`.
+- Output: one line per problem, `FAIL <check>: <element> <detail>  [@<widths>; <pages>]`.
+  - Group identical problems across pages and widths. Say "every page" when it fails everywhere, and list at most 4 pages, then "+N more".
+  - Name elements as `tag.firstclass "text"`. Mask digits with `#` and cut the text to 16 characters, so "Call 01710000001" and "Call 01710000002" group together.
+  - End with `N problem(s).` or `OK: no problems found.` Exit 0 if none, 1 if there are problems, 2 if it couldn't run.
+- Expected baseline: a run against the current site, before any fix, finds about 30 problems. These include footer links 36 px tall, `.brand` 38 px tall, `.button-small` buttons 42 px tall, `.status` text 13.4 px, contrast 4.36:1 on `.status-ok`, contrast 2.81:1 on the empty group tile `strong`, and h1 to h3 on `/requests/`. If your run finds **none** of these, the script is wrong.
+- **Done when:** the baseline run's output is pasted into the notes (it also serves as the baseline audit). `--shot search/@390` writes a PNG, and `--paths /help/` from Git Bash exits 2 with the explanation.
+- **Worker notes:**
+- **Review:**
+
+## B. Layout and touch
+
+### [ ] M-03 No sideways scrolling at 320 px
+- In `static/css/site.css`, add `overflow-wrap: anywhere;` to `.request-card h3`, `.request-card dd`, `.request-note`, `.donor-card h3`, `.facts dd`, `.history li` and `.prose`.
+- **Done when:** the script shows no `overflow:` lines at 320, including `/requests/` with the long hospital name from M-01.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-04 Notched phones and landscape 📷
+- In `templates/base.html` **and** `templates/500.html`, set the viewport meta to `width=device-width, initial-scale=1, viewport-fit=cover`. Never add `maximum-scale` or `user-scalable`.
+- In `static/css/site.css`:
+  - `body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }`
+  - `.site-footer { padding-bottom: env(safe-area-inset-bottom); }`
+  - At the end, `@media (orientation: landscape) and (max-height: 500px) { .site-header { position: static; } .mobile-menu nav { max-height: calc(100dvh - 90px); overflow-y: auto; } }`
+- **Done when:** `--widths 844x390,667x375` shows no new problems, and the screenshot `--shot dashboard/@844x390 --login 20101003:demo-pass-482! --out docs/mobile-screens` shows the content starting right under the header.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-05 Touch targets at least 44 px
+- In `static/css/site.css`:
+  - `.footer-links a` `min-height: 44px` (now 36px);
+  - `.brand` `min-height: 44px` (now 38px);
+  - `.button-small` `min-height: 44px` (now 42px; used by Call, WhatsApp, Confirm donor, Mark fulfilled, Cancel request and pagination).
+- In `templates/registration/password_reset_form.html`, `password_reset_done.html` and `password_reset_confirm.html`, give the "Back to log in" link `class="text-link"`. It is 21 px tall now.
+- Leave inline links in sentences alone. The script already exempts them, as WCAG 2.5.8 does.
+- **Done when:** the script shows no `target:` lines.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-06 Card buttons on small phones 📷
+- Inside `@media (max-width: 767px)` in `static/css/site.css`:
+  - `.donor-actions { display: grid; grid-template-columns: 1fr 1fr; }`
+  - `.donor-actions > :first-child { grid-column: 1 / -1; }` (Call gets the full width)
+  - `.donor-actions form, .donor-actions .button, .request-actions form, .request-actions .button { width: 100%; }`
+  - `.request-actions { display: grid; grid-template-columns: 1fr 1fr; }`
+- Remove the old `.donor-actions > *, .donor-actions .button { flex: 1 1 auto; }` rule. The grid replaces it.
+- **Done when:** the screenshot `--shot "search/?blood_group=B%2B&compatible=on@320" --login 20101003:demo-pass-482! --out docs/mobile-screens` shows Call on its own row, then WhatsApp and Confirm donor side by side, every label on one line.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-07 Hover effects only on devices that hover
+- On phones, a tap triggers `:hover`, and the lift stays stuck. In `static/css/site.css`, move every `:hover` rule into one block, `@media (hover: hover) and (pointer: fine) { … }`, placed before the motion section. These rules:
+  - `a:hover`, `.desktop-nav … :hover`, `.mobile-menu nav a:hover`;
+  - `.button:hover`, `.button-ink:hover`, `.button-outline:hover`;
+  - `.group-picker label:hover .chip`, `.group-picker a.chip:hover`;
+  - `.group-tile:hover`, `.group-tile:hover span`;
+  - `.donor-card:hover`, `.request-card:hover`;
+  - `.text-link:hover`, `.footer-links a:hover`;
+  - `.form-field input:hover` (with `select:hover` and `textarea:hover`).
+- Keep every `:active` rule outside the block, because touch needs them.
+- Add `-webkit-tap-highlight-color: transparent;` to `.button, .chip, .group-tile`.
+- **Done when:** `grep -n ":hover" static/css/site.css` lists only lines inside that block. Paste the line numbers and the block's start and end lines.
+- **Worker notes:**
+- **Review:**
+
+## C. Navigation and structure
+
+### [ ] M-08 Mobile menu
+In `templates/base.html`:
+- Remove `aria-label="Open menu"` from `<summary>`. It hides the visible word "Menu" from voice-control users (WCAG 2.5.3).
+- Add `aria-current="page"` to the mobile menu links, using the same `url_name` tests as the desktop nav (it's inside the same `{% with %}` block).
+- Add a link with exactly the text "How to use", to `{% url 'help' %}`, in both navs, after "Blood requests".
+- Test: render `/search/`. Inside `<nav aria-label="Mobile navigation">` only (the desktop nav also has `aria-current`), the "Find donors" link has `aria-current="page"`. The `<summary>` has no `aria-label`.
+- **Done when:** the test passes.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-09 Heading order on the requests page
+- `/requests/` jumps from h1 to h3: the card titles are h3 in `_request_card.html` and the page has no h2. In `templates/donors/request_list.html`, add `<h2 class="visually-hidden">Open requests</h2>` right before `<ul class="request-list">`.
+- **Done when:** the script shows no `headings:` lines.
+- **Worker notes:**
+- **Review:**
+
+## D. Forms
+
+### [ ] M-10 Right keyboard and autofill
+- In `donors/forms.py`, add only what Django doesn't already render. Django already gives `type="email"`, `new-password`, `username`, `current-password` and `type="search"`; don't repeat them.
+  - `RegisterForm.__init__`:
+    - `uap_id`: `autocomplete="username"`, `autocapitalize="none"`, `spellcheck="false"`;
+    - `full_name`: `autocomplete="name"`;
+    - `phone`: `type="tel"`, `autocomplete="tel"`, `inputmode="tel"`.
+
+    Use `self.fields[...].widget.attrs.update(...)`; for `type`, set `widget.input_type = 'tel'`.
+  - `BloodRequestForm` widgets:
+    - `contact_phone`: `forms.TextInput(attrs={'type': 'tel', 'autocomplete': 'tel', 'inputmode': 'tel'})`;
+    - `units`: add `inputmode="numeric"`;
+    - `hospital`: add `autocapitalize="words"`, keeping the placeholder.
+  - `DonationForm` widgets: `location` with `autocapitalize="words"`.
+  - `SearchForm.q`: add `enterkeyhint="search"`.
+- Test: render `/register/` and `/requests/new/` (logged in) and assert each attribute above is present.
+- **Done when:** the test passes.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-11 Error messages linked to their fields
+- Django 6.1 already adds `aria-invalid="true"` and `aria-describedby="<id>_helptext <id>_error"` to fields (see `django/forms/boundfield.py`, around line 312). The templates never render elements with those ids, so screen readers find nothing.
+- Create `templates/_field.html`:
+  ```django
+  <div class="form-field{% if field.errors %} has-error{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="help-text" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+      {% if field.errors %}<div id="{{ field.auto_id }}_error">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>{% endif %}
+  </div>
+  ```
+- In every loop that renders `.form-field` by hand, replace the markup with `{% include '_field.html' %}`. The files: `donors/register.html`, `registration/login.html`, `donors/dashboard.html` (both forms), `donors/request_form.html` (non-radio fields), `registration/password_reset_form.html` and `registration/password_reset_confirm.html`.
+- The radio `blood_group` fields keep their `<fieldset class="group-picker">`. Wrap their errors in `<div id="{{ field.auto_id }}_error">`.
+- At the top of each of those forms, right after `{% csrf_token %}`, add `{% if form.errors %}<p class="form-errors" role="alert">Fix the fields marked below.</p>{% endif %}`. Use the template's own form variable (`profile_form`, `donation_form` and so on). On a phone the first error is often below the fold.
+- Test: POST an empty `/register/`. Assert `aria-describedby` on `id_uap_id` names an id that exists in the page, and that "Fix the fields marked below." appears.
+- **Done when:** the test passes and the existing tests still pass.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-12 Search results first on phones
+- On phones the filter panel comes before the results, so after a search the donors are below the fold.
+- In `static/css/site.css`, inside `@media (max-width: 900px)`, add `.search-layout > form.filters { order: 2; }`.
+- In `templates/donors/search.html`, give the filter form `id="filters"`, and add `<a class="text-link" href="#filters">Change filters</a>` in `.results-head`, shown only under 900px with a `.only-mobile` class. Add `.only-mobile { display: none; }`, and show it inside the 900px media query.
+- No JavaScript.
+- **Done when:** the script shows no new problems, and at 390 the first donor card sits above the filters. Check that `results-head` comes before `form.filters` in the visual order. A one-line `Runtime.evaluate` comparing `getBoundingClientRect().top` is enough. Paste the two numbers.
+- **Worker notes:**
+- **Review:**
+
+## E. Screen readers and readability
+
+### [ ] M-13 Blood groups read correctly aloud
+- Screen readers say "B dash" for "B-".
+- Create `donors/templatetags/__init__.py` and `donors/templatetags/blood.py` with a filter `spoken`: `"B-"` → `"B negative"`, `"AB+"` → `"AB positive"`, and so on for all 8 groups. Return any other value unchanged.
+- Use `{% load blood %}` and the filter in these places:
+  - `search.html:47` and `_request_card.html:2`: `aria-label="Blood group {{ …|spoken }}"`.
+  - `dashboard.html:13` (`.blood-type-lg`): add the same `aria-label`.
+  - Chips in `search.html` (around line 19), `request_list.html` (around lines 16-18) and `request_form.html` (around line 20): `<span aria-hidden="true">B-</span><span class="visually-hidden">B negative</span>`, using the code and `|spoken`. Keep "All" as it is.
+  - Home tiles, `home.html` (around line 24): `aria-label="{{ code|spoken }}, {% if ready %}{{ ready }} donor{{ ready|pluralize }} ready{% else %}no donors yet{% endif %}"`.
+- Tests: a unit test for all 8 groups, plus `/` containing `aria-label="B negative,`.
+- **Done when:** the tests pass.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-14 Rest meter and WhatsApp link speak clearly
+- `dashboard.html` around line 22, `.meter`: add `aria-valuetext`, set to `Ready to donate` when `donor.is_eligible`, otherwise `{{ donor.days_until_eligible }} days until you can donate`. (Messages are already `aria-live` and errors already `role="alert"`; leave them.)
+- `search.html` around line 55, the WhatsApp link opens a new tab: add `<span class="visually-hidden"> (opens WhatsApp)</span>` inside it.
+- Test: the dashboard for 20101003 (cooldown) contains `days until you can donate`; for 20101001 (eligible) it contains `aria-valuetext="Ready to donate"`.
+- **Done when:** the test passes.
+- **Worker notes:**
+- **Review:**
+
+### [ ] M-15 Text size and contrast
+- Change tokens and rules in `static/css/site.css`, not one-off values:
+  - `.status` `font-size` 0.84rem → `0.875rem`; `.help-text` 0.87rem → `0.875rem`; `.group-tile span` 0.84rem → `0.875rem`.
+  - `--ok` `#12805C` → a darker green that reaches at least 4.5:1 on `--ok-tint` (`#E5F5EE`), for example `#0E6B4D`. State the ratio you got.
+  - `.group-tile.is-empty strong` `#8A93A3` (2.81:1) → `var(--muted)`.
+  - Add `::placeholder { color: var(--muted); opacity: 1; }`.
+  - Fix any other `small-text:` or `contrast:` line the script prints in the same way.
+- **Done when:** the script shows no `small-text:` or `contrast:` lines.
+- **Worker notes:**
+- **Review:**
+
+## F. Finish
+
+### [ ] M-16 Final sweep 📷
+- `python manage.py seed_demo`, then run `node scripts/mobile_check.mjs --login 20101003:demo-pass-482!` and again with `--login 20101001:demo-pass-482! --widths 844x390`.
+- Save `--shot @320 --out docs/mobile-screens` (the home page) next to the 📷 shots from M-04 and M-06.
+- In your notes: the final script output (it should be "OK: no problems found", or each remaining `FAIL` with a reason), the test count, and the status of every task.
+- **Done when:** every task above is `[x]`, or `[!]` with a note.
+- **Worker notes:**
+- **Review:**
+
+---
+
+## Not in this goal (don't do these now)
+- Lighthouse runs, self-hosted fonts, add-to-home-screen manifest and icons: performance and app features, not accessibility.
+- Escape key and tap-outside closing for the mobile menu: needs JavaScript, and AA doesn't require it.
+- `tel:` links in +880 format: local numbers dial fine in Bangladesh.
+- An error summary with a link per field: the one-line alert in M-11 covers the mobile problem.

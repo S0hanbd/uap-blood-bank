@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}Page not found | UAP Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-not-found">
+    <span class="blood-type blood-type-lg" aria-hidden="true">404</span>
+    <h1>This page doesn't exist</h1>
+    <p class="muted">The link may be old or mistyped. Searching for donors usually gets you where you need to go.</p>
+    <div class="hero-actions" style="justify-content: center">
+        <a class="button" href="{% url 'search' %}">Find donors</a>
+        <a class="button button-outline" href="{% url 'home' %}">Go to home page</a>
+    </div>
+</section>
+{% endblock %}

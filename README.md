@@ -1,0 +1,79 @@
+# UAP Blood Bank
+
+A blood donor directory for the University of Asia Pacific community, built with Django.
+
+- **Find donors** by blood group, area, name, UAP ID or department. Donors who can give today come first. Turn on "Include every compatible blood group" to see everyone who can help a patient.
+- **Blood requests**: post an urgent need (group, bags, hospital, date, contact). Members see it at once, and donors whose blood can help see it on their profile page. Requests close when marked fulfilled or cancelled, or when their date passes.
+- **Donor profile**: a 90-day rest countdown, donation history, hide or show in search, and delete account.
+- **Contact**: signed-in members get Call and WhatsApp buttons. Visitors who aren't signed in never see phone numbers.
+- **Confirmations**: members confirm donors they reached, at most two a day, and never themselves.
+- **Accounts**: log in with UAP ID, reset passwords by email, and manage everything in `/admin/`.
+- **Help and policies**: `/help/` explains every feature and who can give blood. `/terms/` and `/privacy/` hold the terms of use and privacy notice, linked from the footer and the sign-up form. Set `CONTACT_EMAIL` to show a contact address on them.
+
+All rules are enforced on the server, and the whole site works without JavaScript.
+
+## Run locally
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser   # asks for UAP ID, email, name, phone
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000. In development, password-reset emails print to the terminal.
+
+Run the tests with `python manage.py test donors`.
+
+## Deploy
+
+Every setting comes from environment variables. [.env.example](.env.example) lists them all. The required ones in production:
+
+| Variable | Example |
+|---|---|
+| `DEBUG` | `False` |
+| `SECRET_KEY` | a long random string (`python -c "import secrets; print(secrets.token_urlsafe(50))"`) |
+| `ALLOWED_HOSTS` | `blood.example.com` |
+| `CSRF_TRUSTED_ORIGINS` | `https://blood.example.com` |
+| `DATABASE_URL` | `postgres://user:pass@host:5432/db` (recommended; without it, SQLite at `SQLITE_PATH`) |
+| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP credentials, so password reset works |
+
+### Option A: Docker (any VPS, Fly.io, Railway, Render)
+
+```bash
+docker build -t uap-blood-bank .
+docker run -p 8000:8000 --env-file .env uap-blood-bank
+```
+
+The image collects static files at build time. At start it runs migrations, then gunicorn. If you stay on SQLite, set `SQLITE_PATH=/app/data/db.sqlite3` and mount a volume at `/app/data`.
+
+### Option B: Procfile hosts (Heroku, Render native, Railway)
+
+- **Build command:** `pip install -r requirements.txt && python manage.py collectstatic --noinput`
+- **Start:** the `Procfile` runs `migrate` as the release step, then gunicorn on `$PORT`.
+
+After the first deploy, create an admin with `python manage.py createsuperuser`.
+
+### Production behaviour
+
+- WhiteNoise serves static files compressed, with cache-busting names. No nginx is needed.
+- HTTPS is assumed behind the host's proxy. HTTP redirects to HTTPS, cookies are secure, and HSTS is on (`SECURE_HSTS_SECONDS`, default 1 hour; raise it once HTTPS is confirmed).
+- The app refuses to start with `DEBUG=False` and no `SECRET_KEY`.
+- Logs go to stdout.
+
+## Project layout
+
+```
+Bloodseream/      settings (env-driven), root URLs, WSGI
+donors/           models, forms, views, URLs, admin, tests
+templates/        pages (base, donors/, registration/, 404, 500)
+static/           site.css, favicon
+```
+
+The earlier React prototype lives in its own repository, [S0hanbd/bloodstream-blueprint](https://github.com/S0hanbd/bloodstream-blueprint). It isn't part of this project.
+
+## Working with AI agents
+
+Coding agents (Junie and others) follow [AGENTS.md](AGENTS.md) and work through [CHECKLIST.md](CHECKLIST.md), committing and pushing after each task.

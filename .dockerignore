@@ -1,0 +1,13 @@
+.venv
+.git
+.idea
+.junie
+.claude
+.taste-skill
+inspiration
+staticfiles
+db.sqlite3
+*.pyc
+__pycache__
+.env
+~

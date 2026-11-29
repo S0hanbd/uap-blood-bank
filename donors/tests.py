@@ -1,0 +1,548 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from .forms import DonationForm, DonorProfileForm, RegisterForm, SearchForm
+from .models import Confirmation, Donation, DonorProfile, User, create_confirmation
+
+
+class DonorFormsTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            '123456',
+            'donor@example.com',
+            'safe-test-password',
+            full_name='Test Donor',
+            phone='01712345678',
+        )
+        self.donor = DonorProfile.objects.create(
+            user=self.user,
+            blood_group='A+',
+            department='CSE',
+            batch_name='2025',
+            area='Dhanmondi',
+        )
+
+    def test_registration_fields_and_validation(self):
+        form = RegisterForm(data={
+            'uap_id': '1234567',
+            'full_name': 'New Donor',
+            'email': 'new@example.com',
+            'phone': '01812345678',
+            'password1': 'another-safe-password',
+            'password2': 'another-safe-password',
+        })
+
+        self.assertEqual(
+            list(form.fields),
+            ['uap_id', 'full_name', 'email', 'phone', 'password1', 'password2'],
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_registration_accepts_string_uap_id(self):
+        form = RegisterForm(data={
+            'uap_id': 'UAP-2025-A1',
+            'full_name': 'New Donor',
+            'email': 'new@example.com',
+            'phone': '01812345678',
+            'password1': 'another-safe-password',
+            'password2': 'another-safe-password',
+        })
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_registration_rejects_invalid_phone_without_rejecting_string_uap_id(self):
+        form = RegisterForm(data={
+            'uap_id': 'UAP-2025-A1',
+            'full_name': 'New Donor',
+            'email': 'new@example.com',
+            'phone': 'not-a-phone',
+            'password1': 'another-safe-password',
+            'password2': 'another-safe-password',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('phone', form.errors)
+        self.assertNotIn('uap_id', form.errors)
+
+    def test_registration_rejects_duplicate_uap_id(self):
+        form = RegisterForm(data={
+            'uap_id': self.user.uap_id,
+            'full_name': 'Another Donor',
+            'email': 'another@example.com',
+            'phone': '01812345678',
+            'password1': 'another-safe-password',
+            'password2': 'another-safe-password',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('uap_id', form.errors)
+
+    def test_donor_profile_form_excludes_account_and_status_fields(self):
+        form = DonorProfileForm()
+
+        self.assertEqual(
+            list(form.fields),
+            ['blood_group', 'department', 'batch_name', 'area'],
+        )
+
+    def test_donation_form_rejects_future_date_and_cooldown(self):
+        today = timezone.localdate()
+        form = DonationForm(
+            data={'date': today + timedelta(days=1), 'location': 'UAP'},
+            donor=self.donor,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('date', form.errors)
+
+        self.donor.last_donation_date = today - timedelta(days=89)
+        form = DonationForm(
+            data={'date': today, 'location': 'UAP'},
+            donor=self.donor,
+        )
+        self.assertFalse(form.is_valid())
+        self.assertIn('date', form.errors)
+
+    def test_donation_form_accepts_donation_at_eligibility_boundary(self):
+        today = timezone.localdate()
+        self.donor.last_donation_date = today - timedelta(days=90)
+        form = DonationForm(
+            data={'date': today, 'location': 'UAP'},
+            donor=self.donor,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_search_form_accepts_supported_filters(self):
+        form = SearchForm(data={'blood_group': 'O-', 'area': 'Uttara', 'q': 'CSE'})
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+
+class ConfirmationTests(TestCase):
+    def setUp(self):
+        self.confirmer = self.create_user('111111', 'confirmer@example.com')
+        self.donors = [
+            self.create_profile(str(200000 + index), f'donor{index}@example.com')
+            for index in range(3)
+        ]
+
+    @staticmethod
+    def create_user(uap_id, email):
+        return User.objects.create_user(
+            uap_id,
+            email,
+            'safe-test-password',
+            full_name='Test User',
+            phone='01712345678',
+        )
+
+    @classmethod
+    def create_profile(cls, uap_id, email):
+        user = cls.create_user(uap_id, email)
+        return DonorProfile.objects.create(
+            user=user,
+            blood_group='B+',
+            department='CSE',
+            batch_name='2025',
+            area='Mirpur',
+        )
+
+    def test_confirmation_rejects_self_confirmation(self):
+        own_profile = DonorProfile.objects.create(
+            user=self.confirmer,
+            blood_group='B+',
+            department='CSE',
+            batch_name='2025',
+            area='Mirpur',
+        )
+
+        with self.assertRaises(ValidationError):
+            create_confirmation(self.confirmer, own_profile)
+
+    def test_confirmation_rejects_duplicate_and_third_daily_confirmation(self):
+        today = timezone.localdate()
+        create_confirmation(self.confirmer, self.donors[0])
+        with self.assertRaises(ValidationError):
+            create_confirmation(self.confirmer, self.donors[0])
+
+        create_confirmation(self.confirmer, self.donors[1])
+        with self.assertRaises(ValidationError):
+            create_confirmation(self.confirmer, self.donors[2])
+
+        self.assertEqual(
+            Confirmation.objects.filter(confirmer=self.confirmer, date=today).count(),
+            2,
+        )
+
+    def test_confirmation_can_be_repeated_on_the_next_day(self):
+        first_day = timezone.localdate()
+        create_confirmation(self.confirmer, self.donors[0])
+
+        with patch('donors.models.timezone.localdate', return_value=first_day + timedelta(days=1)):
+            confirmation = create_confirmation(self.confirmer, self.donors[0])
+
+        self.assertEqual(confirmation.date, first_day + timedelta(days=1))
+
+
+class DonorViewsTests(TestCase):
+    def setUp(self):
+        self.owner = self.create_user('300001', 'owner@example.com', 'Alice Donor')
+        self.owner_profile = self.create_profile(
+            self.owner,
+            blood_group='A+',
+            department='Computer Science',
+            area='Dhanmondi',
+        )
+        self.other = self.create_user('300002', 'other@example.com', 'Bob Donor')
+        self.other_profile = self.create_profile(
+            self.other,
+            blood_group='B+',
+            department='Engineering',
+            area='Uttara',
+        )
+        self.hidden = self.create_user('300003', 'hidden@example.com', 'Hidden Donor')
+        self.hidden_profile = self.create_profile(
+            self.hidden,
+            blood_group='O+',
+            department='Medicine',
+            area='Mirpur',
+            is_hidden=True,
+        )
+
+    @staticmethod
+    def create_user(uap_id, email, full_name):
+        return User.objects.create_user(
+            uap_id,
+            email,
+            'safe-test-password',
+            full_name=full_name,
+            phone='01712345678',
+        )
+
+    @staticmethod
+    def create_profile(user, blood_group='A+', department='CSE', area='Dhanmondi', **extra_fields):
+        return DonorProfile.objects.create(
+            user=user,
+            blood_group=blood_group,
+            department=department,
+            batch_name='2025',
+            area=area,
+            **extra_fields,
+        )
+
+    def test_home_displays_site_statistics(self):
+        Donation.objects.create(donor=self.owner_profile)
+
+        response = self.client.get('/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['total_donations'], 1)
+        self.assertEqual(response.context['active_users'], 3)
+        self.assertEqual(response.context['visible_donors'], 2)
+
+    def test_search_filters_hidden_donors_and_matches_case_insensitively(self):
+        response = self.client.get('/search/', {
+            'blood_group': 'A+',
+            'q': 'computer',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        results = list(response.context['page_obj'].object_list)
+        self.assertEqual([profile.pk for profile in results], [self.owner_profile.pk])
+        self.assertNotContains(response, self.hidden.full_name)
+
+    def test_search_filters_by_blood_group(self):
+        response = self.client.get('/search/', {'blood_group': 'A+'})
+
+        self.assertEqual(
+            [profile.pk for profile in response.context['page_obj'].object_list],
+            [self.owner_profile.pk],
+        )
+
+    def test_search_query_matches_name_uap_id_department_and_area(self):
+        for query in ('Alice', '300001', 'science', 'dhanmondi'):
+            with self.subTest(query=query):
+                response = self.client.get('/search/', {'q': query})
+
+                self.assertEqual(
+                    [profile.pk for profile in response.context['page_obj'].object_list],
+                    [self.owner_profile.pk],
+                )
+
+    def test_search_orders_eligible_donors_first_and_oldest_date_first(self):
+        today = timezone.localdate()
+        self.owner_profile.last_donation_date = today - timedelta(days=95)
+        self.owner_profile.save(update_fields=['last_donation_date'])
+        self.other_profile.last_donation_date = today - timedelta(days=89)
+        self.other_profile.save(update_fields=['last_donation_date'])
+        third = self.create_user('300004', 'third@example.com', 'Third Donor')
+        third_profile = self.create_profile(third, last_donation_date=today - timedelta(days=91))
+
+        response = self.client.get('/search/')
+
+        self.assertEqual(
+            list(response.context['page_obj'].object_list),
+            [self.owner_profile, third_profile, self.other_profile],
+        )
+
+    def test_phone_numbers_are_only_rendered_for_authenticated_users(self):
+        anonymous_response = self.client.get('/search/')
+        self.assertNotContains(anonymous_response, self.owner.phone)
+
+        self.client.force_login(self.other)
+        authenticated_response = self.client.get('/search/')
+        self.assertContains(authenticated_response, self.owner.phone)
+
+    def test_confirmation_requires_login_and_post(self):
+        url = f'/donors/{self.other_profile.pk}/confirm/'
+        response = self.client.post(url)
+        self.assertRedirects(response, f'/login/?next={url}')
+
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(url).status_code, 405)
+        response = self.client.post(url)
+        self.assertRedirects(response, '/search/')
+        self.assertTrue(
+            Confirmation.objects.filter(confirmer=self.owner, donor=self.other_profile).exists()
+        )
+
+    def test_registration_creates_user_and_logs_them_in(self):
+        response = self.client.post('/register/', {
+            'uap_id': '300005',
+            'full_name': 'New Donor',
+            'email': 'new@example.com',
+            'phone': '01812345678',
+            'password1': 'brand-new-safe-passphrase-482!',
+            'password2': 'brand-new-safe-passphrase-482!',
+        })
+
+        self.assertRedirects(response, '/dashboard/')
+        self.assertTrue(self.client.session.get('_auth_user_id'))
+        self.assertTrue(User.objects.filter(uap_id='300005').exists())
+
+    def test_builtin_auth_pages_render_and_logout_is_post_only(self):
+        login_response = self.client.get('/login/')
+        reset_response = self.client.get('/password-reset/')
+
+        self.assertEqual(login_response.status_code, 200)
+        self.assertContains(login_response, 'UAP ID')
+        self.assertEqual(reset_response.status_code, 200)
+
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get('/logout/').status_code, 405)
+        self.assertRedirects(self.client.post('/logout/'), '/')
+
+    def test_dashboard_requires_login_and_updates_profile_and_donation(self):
+        response = self.client.get('/dashboard/')
+        self.assertRedirects(response, '/login/?next=/dashboard/')
+
+        self.client.force_login(self.owner)
+        response = self.client.post('/dashboard/', {
+            'action': 'save_profile',
+            'blood_group': 'AB+',
+            'department': 'Computer Science',
+            'batch_name': '2026',
+            'area': 'Gulshan',
+        })
+        self.assertRedirects(response, '/dashboard/')
+        self.owner_profile.refresh_from_db()
+        self.assertEqual(self.owner_profile.blood_group, 'AB+')
+
+        today = timezone.localdate()
+        response = self.client.post('/dashboard/', {
+            'action': 'record_donation',
+            'date': today.isoformat(),
+            'location': 'UAP Blood Bank Center',
+        })
+        self.assertRedirects(response, '/dashboard/')
+        self.owner_profile.refresh_from_db()
+        self.assertEqual(self.owner_profile.last_donation_date, today)
+        self.assertTrue(Donation.objects.filter(donor=self.owner_profile, date=today).exists())
+
+    def test_dashboard_can_toggle_donor_visibility(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.post('/dashboard/', {'action': 'toggle_visibility'})
+
+        self.assertRedirects(response, '/dashboard/')
+        self.owner_profile.refresh_from_db()
+        self.assertTrue(self.owner_profile.is_hidden)
+
+    def test_delete_account_requires_post_and_cascades(self):
+        Donation.objects.create(donor=self.owner_profile)
+        Confirmation.objects.create(confirmer=self.owner, donor=self.other_profile)
+        Confirmation.objects.create(confirmer=self.other, donor=self.owner_profile)
+        url = '/account/delete/'
+        self.client.force_login(self.owner)
+
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.post(url).status_code, 302)
+        self.assertFalse(User.objects.filter(pk=self.owner.pk).exists())
+        self.assertFalse(DonorProfile.objects.filter(pk=self.owner_profile.pk).exists())
+        self.assertFalse(Donation.objects.filter(donor_id=self.owner_profile.pk).exists())
+        self.assertFalse(Confirmation.objects.filter(confirmer_id=self.owner.pk).exists())
+        self.assertFalse(Confirmation.objects.filter(donor_id=self.owner_profile.pk).exists())
+
+
+from donors.forms import BloodRequestForm  # noqa: E402
+from donors.models import BloodRequest, COMPATIBLE_DONORS, can_donate_to  # noqa: E402
+
+
+def make_user(uap_id, phone='01712345678'):
+    return User.objects.create_user(
+        uap_id, f'{uap_id}@example.com', 'safe-test-password',
+        full_name=f'User {uap_id}', phone=phone,
+    )
+
+
+def make_profile(user, blood_group='A+', **extra):
+    return DonorProfile.objects.create(
+        user=user, blood_group=blood_group, department='CSE',
+        batch_name='2025', area='Dhanmondi', **extra,
+    )
+
+
+def make_request(user, blood_group='A+', days=1, **extra):
+    return BloodRequest.objects.create(
+        requester=user, blood_group=blood_group, hospital='DMCH', area='Dhanmondi',
+        needed_by=timezone.localdate() + timedelta(days=days),
+        contact_phone='01712345678', **extra,
+    )
+
+
+class CompatibilityTests(TestCase):
+    def test_can_donate_to(self):
+        self.assertEqual(set(can_donate_to('O-')), set(COMPATIBLE_DONORS))
+        self.assertEqual(len(can_donate_to('O-')), 8)
+        self.assertEqual(can_donate_to('AB+'), ['AB+'])
+
+
+class UserAndProfileTests(TestCase):
+    def test_whatsapp_number(self):
+        self.assertEqual(make_user('wa1', '01712345678').whatsapp_number, '8801712345678')
+        self.assertEqual(make_user('wa2', '+8801712345678').whatsapp_number, '8801712345678')
+
+    def test_cooldown_properties(self):
+        profile = make_profile(make_user('cd1'))
+        self.assertEqual((profile.days_until_eligible, profile.cooldown_percent), (0, 100))
+        profile.last_donation_date = timezone.localdate() - timedelta(days=30)
+        self.assertEqual((profile.days_until_eligible, profile.cooldown_percent), (60, 33))
+
+
+class CompatibleSearchAndHomeTests(TestCase):
+    def setUp(self):
+        for i, group in enumerate(['B+', 'B-', 'O+', 'O-', 'A+']):
+            make_profile(make_user(f'cs{i}'), group)
+
+    def groups(self, params):
+        response = self.client.get('/search/', params)
+        return sorted(p.blood_group for p in response.context['page_obj'].object_list)
+
+    def test_compatible_search(self):
+        self.assertEqual(self.groups({'blood_group': 'B+', 'compatible': 'on'}), ['B+', 'B-', 'O+', 'O-'])
+        self.assertEqual(self.groups({'blood_group': 'B+'}), ['B+'])
+
+    def test_home_ready_counts_only_visible_and_eligible(self):
+        today = timezone.localdate()
+        make_profile(make_user('h1'), 'B+', is_hidden=True)
+        make_profile(make_user('h2'), 'B+', last_donation_date=today - timedelta(days=10))
+        make_profile(make_user('h3'), 'B+', last_donation_date=today - timedelta(days=90))
+        response = self.client.get('/')
+        counts = dict(response.context['blood_groups'])
+        self.assertEqual(counts['B+'], 2)
+        self.assertEqual(counts['AB+'], 0)
+        self.assertEqual(len(response.context['blood_groups']), 8)
+
+
+class BloodRequestViewTests(TestCase):
+    def setUp(self):
+        self.user = make_user('br1')
+        self.other = make_user('br2')
+
+    def test_list_shows_only_active_requests(self):
+        active = make_request(self.user, 'A+')
+        make_request(self.user, 'A+', status=BloodRequest.FULFILLED)
+        make_request(self.user, 'A+', days=-1)
+        make_request(self.user, 'B+')
+        response = self.client.get('/requests/')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['blood_requests']), 2)
+        self.assertIn(active, response.context['blood_requests'])
+        response = self.client.get('/requests/', {'blood_group': 'A+'})
+        self.assertEqual(list(response.context['blood_requests']), [active])
+
+    def test_create_requires_login_and_creates(self):
+        self.assertRedirects(self.client.get('/requests/new/'), '/login/?next=/requests/new/')
+        self.client.force_login(self.user)
+        data = {
+            'blood_group': 'O+', 'units': 2, 'hospital': 'DMCH', 'area': 'Uttara',
+            'needed_by': (timezone.localdate() + timedelta(days=2)).isoformat(),
+            'contact_phone': '01712345678', 'note': '',
+        }
+        self.assertRedirects(self.client.post('/requests/new/', data), '/requests/')
+        self.assertEqual(BloodRequest.objects.get().requester, self.user)
+
+    def test_form_date_bounds(self):
+        today = timezone.localdate()
+        base = {
+            'blood_group': 'O+', 'units': 1, 'hospital': 'DMCH', 'area': 'Uttara',
+            'contact_phone': '01712345678',
+        }
+        for days, ok in ((-1, False), (0, True), (60, True), (61, False)):
+            with self.subTest(days=days):
+                form = BloodRequestForm({**base, 'needed_by': today + timedelta(days=days)})
+                self.assertEqual(form.is_valid(), ok, form.errors)
+
+    def test_close(self):
+        req = make_request(self.user)
+        url = f'/requests/{req.pk}/close/'
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(url, {'status': 'fulfilled'}).status_code, 404)
+
+        self.client.force_login(self.user)
+        self.client.post(url, {'status': 'bogus'})
+        req.refresh_from_db()
+        self.assertEqual(req.status, BloodRequest.OPEN)
+
+        self.assertRedirects(
+            self.client.post(url, {'status': 'fulfilled', 'next': 'dashboard'}),
+            '/dashboard/',
+        )
+        req.refresh_from_db()
+        self.assertEqual(req.status, BloodRequest.FULFILLED)
+
+    def test_close_redirects_to_list(self):
+        req = make_request(self.user)
+        self.client.force_login(self.user)
+        response = self.client.post(f'/requests/{req.pk}/close/', {'status': 'cancelled'})
+        self.assertRedirects(response, '/requests/')
+
+    def test_dashboard_matching_requests(self):
+        donor_user = make_user('br3')
+        make_profile(donor_user, 'O+')
+        match = make_request(self.user, 'A+')       # O+ can give to A+
+        make_request(self.user, 'B-')               # O+ cannot give to B-
+        make_request(donor_user, 'A+')              # own request excluded
+        self.client.force_login(donor_user)
+        response = self.client.get('/dashboard/')
+        self.assertEqual(list(response.context['matching_requests']), [match])
+
+
+class InfoPageTests(TestCase):
+    def test_help_terms_privacy_render_and_are_linked(self):
+        for name in ('help', 'terms', 'privacy'):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+        footer = self.client.get(reverse('home')).content.decode()
+        for name in ('help', 'terms', 'privacy'):
+            self.assertIn(f'href="{reverse(name)}"', footer)
+
+

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Become a donor | UAP Blood Bank{% endblock %}
+
+{% block content %}
+<section class="form-page">
+    <div class="page-head">
+        <h1>Create your account</h1>
+        <p>Use your UAP ID and an email you check. Next, you'll add your blood group and area.</p>
+    </div>
+    <form class="panel panel-pad stacked-form" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+            <div class="form-field{% if field.errors %} has-error{% endif %}">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="help-text">{{ field.help_text|safe }}</div>{% endif %}
+                {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+        {% endfor %}
+        <p class="help-text">By creating an account you agree to the <a href="{% url 'terms' %}">Terms of use</a> and the <a href="{% url 'privacy' %}">Privacy notice</a>.</p>
+        <button class="button button-block" type="submit">Create account</button>
+    </form>
+    <p class="form-foot">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,48 @@
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import UserCreationForm
+
+from .models import BloodRequest, Confirmation, Donation, DonorProfile, User
+
+
+class DonorUserCreationForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ('uap_id', 'full_name', 'email', 'phone')
+
+
+class DonorUserAdmin(UserAdmin):
+    add_form = DonorUserCreationForm
+    fieldsets = UserAdmin.fieldsets + (
+        ('Blood bank profile', {'fields': ('uap_id', 'full_name', 'phone')}),
+    )
+    add_fieldsets = (
+        (None, {
+            'classes': ('wide',),
+            'fields': (
+                'uap_id',
+                'full_name',
+                'email',
+                'phone',
+                'usable_password',
+                'password1',
+                'password2',
+            ),
+        }),
+    )
+    list_display = ('uap_id', 'full_name', 'email', 'is_staff')
+    search_fields = ('uap_id', 'full_name', 'email')
+    ordering = ('uap_id',)
+
+
+admin.site.register(User, DonorUserAdmin)
+admin.site.register(DonorProfile)
+admin.site.register(Donation)
+admin.site.register(Confirmation)
+
+
+@admin.register(BloodRequest)
+class BloodRequestAdmin(admin.ModelAdmin):
+    list_display = ('blood_group', 'hospital', 'area', 'needed_by', 'status', 'requester')
+    list_filter = ('status', 'blood_group', 'area')
+    search_fields = ('hospital', 'requester__uap_id', 'requester__full_name')

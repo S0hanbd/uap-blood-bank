@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+.env
+.taste-skill/
+.idea/workspace.xml
+node_modules/
+*.log
+.DS_Store
+.claude/settings.local.json
+# Local agent scratch (browser profiles, ad-hoc screenshots); evidence goes in docs/mobile-screens/
+baseline-edge-profile/
+baseline-screens/
+/~/
+inspiration/

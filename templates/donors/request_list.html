@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block title %}Blood requests | UAP Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-head page-head-row">
+    <div>
+        <h1>Blood requests</h1>
+        <p>Open requests from the UAP community, soonest first. Requests close automatically after their date.</p>
+    </div>
+    <a class="button" href="{% url 'request_create' %}">Post a request</a>
+</section>
+
+<nav class="group-picker" aria-label="Filter by blood group" style="margin-bottom: 1.5rem">
+    <div>
+        <a class="chip" href="{% url 'request_list' %}"{% if not selected_group %} aria-current="true"{% endif %}>All</a>
+        {% for code in blood_groups %}
+            <a class="chip" href="?blood_group={{ code|urlencode }}"{% if selected_group == code %} aria-current="true"{% endif %}>{{ code }}</a>
+        {% endfor %}
+    </div>
+</nav>
+
+{% if blood_requests %}
+    <ul class="request-list">
+        {% for blood_request in blood_requests %}
+            {% include 'donors/_request_card.html' %}
+        {% endfor %}
+    </ul>
+{% else %}
+    <div class="panel empty-state">
+        <h2>No open requests{% if selected_group %} for {{ selected_group }}{% endif %}</h2>
+        <p>When someone needs blood, their request appears here for every member to see.</p>
+        <a class="button" href="{% url 'request_create' %}">Post a request</a>
+    </div>
+{% endif %}
+{% endblock %}

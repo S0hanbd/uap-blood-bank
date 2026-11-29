@@ -1,0 +1,292 @@
+from datetime import timedelta
+
+from django.conf import settings
+from django.contrib.auth.base_user import BaseUserManager
+from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
+from django.db import IntegrityError, models, transaction
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+
+class UserManager(BaseUserManager):
+    use_in_migrations = True
+
+    def _create_user(self, uap_id, email, password, **extra_fields):
+        if not uap_id:
+            raise ValueError('The UAP ID must be set.')
+        if not email:
+            raise ValueError('The email address must be set.')
+        email = self.normalize_email(email)
+        extra_fields['username'] = uap_id
+        user = self.model(uap_id=uap_id, email=email, **extra_fields)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_user(self, uap_id, email=None, password=None, **extra_fields):
+        extra_fields.setdefault('is_staff', False)
+        extra_fields.setdefault('is_superuser', False)
+        return self._create_user(uap_id, email, password, **extra_fields)
+
+    def create_superuser(self, uap_id, email=None, password=None, **extra_fields):
+        extra_fields.setdefault('is_staff', True)
+        extra_fields.setdefault('is_superuser', True)
+        if extra_fields.get('is_staff') is not True:
+            raise ValueError('Superuser must have is_staff=True.')
+        if extra_fields.get('is_superuser') is not True:
+            raise ValueError('Superuser must have is_superuser=True.')
+        return self._create_user(uap_id, email, password, **extra_fields)
+
+
+BLOOD_GROUP_CHOICES = [
+    ('A+', 'A+'),
+    ('A-', 'A-'),
+    ('B+', 'B+'),
+    ('B-', 'B-'),
+    ('AB+', 'AB+'),
+    ('AB-', 'AB-'),
+    ('O+', 'O+'),
+    ('O-', 'O-'),
+]
+
+# Red-cell compatibility: recipient group -> donor groups they can receive from.
+COMPATIBLE_DONORS = {
+    'O-': ['O-'],
+    'O+': ['O+', 'O-'],
+    'A-': ['A-', 'O-'],
+    'A+': ['A+', 'A-', 'O+', 'O-'],
+    'B-': ['B-', 'O-'],
+    'B+': ['B+', 'B-', 'O+', 'O-'],
+    'AB-': ['AB-', 'A-', 'B-', 'O-'],
+    'AB+': ['AB+', 'AB-', 'A+', 'A-', 'B+', 'B-', 'O+', 'O-'],
+}
+
+
+def can_donate_to(donor_group):
+    """Recipient groups a donor of `donor_group` can give red cells to."""
+    return [recipient for recipient, donors in COMPATIBLE_DONORS.items() if donor_group in donors]
+
+
+class User(AbstractUser):
+    uap_id = models.CharField(
+        _('UAP ID'),
+        max_length=17,
+        unique=True,
+    )
+    full_name = models.CharField(_('full name'), max_length=150)
+    email = models.EmailField(_('email address'), unique=True)
+    phone = models.CharField(
+        _('phone number'),
+        max_length=16,
+        validators=[
+            RegexValidator(
+                regex=r'\A(?:(?:\+?880|0)?1[3-9][0-9]{8}|\+?[1-9][0-9]{1,14})\Z',
+                message=_('Enter a valid Bangladeshi or E.164 phone number.'),
+            ),
+        ],
+    )
+
+    USERNAME_FIELD = 'uap_id'
+    REQUIRED_FIELDS = ['full_name', 'email', 'phone']
+    objects = UserManager()
+
+    def __str__(self):
+        return self.uap_id
+
+    @property
+    def whatsapp_number(self):
+        """Digits for a wa.me link; local Bangladeshi numbers get the 880 country code."""
+        digits = ''.join(ch for ch in self.phone if ch.isdigit())
+        if digits.startswith('0'):
+            return '88' + digits
+        if digits.startswith('1') and len(digits) == 10:
+            return '880' + digits
+        return digits
+
+    def save(self, *args, **kwargs):
+        self.username = self.uap_id
+        super().save(*args, **kwargs)
+
+
+class DonorProfile(models.Model):
+    BLOOD_GROUP_CHOICES = BLOOD_GROUP_CHOICES
+    AREA_CHOICES = [
+        ('Dhanmondi', 'Dhanmondi'),
+        ('Green Road', 'Green Road'),
+        ('Uttara', 'Uttara'),
+        ('Mirpur', 'Mirpur'),
+        ('Mohammadpur', 'Mohammadpur'),
+        ('Farmgate', 'Farmgate'),
+        ('Gulshan', 'Gulshan'),
+        ('Banani', 'Banani'),
+    ]
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='donor_profile',
+    )
+    blood_group = models.CharField(max_length=3, choices=BLOOD_GROUP_CHOICES)
+    department = models.CharField(max_length=100)
+    batch_name = models.CharField(max_length=100)
+    area = models.CharField(max_length=20, choices=AREA_CHOICES)
+    last_donation_date = models.DateField(blank=True, null=True)
+    is_hidden = models.BooleanField(default=False)
+
+    @property
+    def next_eligible_date(self):
+        if self.last_donation_date is None:
+            return None
+        return self.last_donation_date + timedelta(days=90)
+
+    @property
+    def is_eligible(self):
+        next_eligible_date = self.next_eligible_date
+        return next_eligible_date is None or timezone.localdate() >= next_eligible_date
+
+    @property
+    def days_until_eligible(self):
+        if self.is_eligible:
+            return 0
+        return (self.next_eligible_date - timezone.localdate()).days
+
+    @property
+    def cooldown_percent(self):
+        """How far through the 90-day cooldown the donor is, 0-100."""
+        return round((90 - self.days_until_eligible) * 100 / 90)
+
+    def __str__(self):
+        return f'{self.user.full_name} ({self.blood_group})'
+
+
+class Donation(models.Model):
+    donor = models.ForeignKey(
+        DonorProfile,
+        on_delete=models.CASCADE,
+        related_name='donations',
+    )
+    date = models.DateField(default=timezone.localdate)
+    location = models.CharField(max_length=255, default='UAP Blood Bank Center')
+
+    def __str__(self):
+        return f'{self.donor} - {self.date}'
+
+
+class Confirmation(models.Model):
+    confirmer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='confirmations',
+    )
+    donor = models.ForeignKey(
+        DonorProfile,
+        on_delete=models.CASCADE,
+        related_name='confirmations',
+    )
+    date = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=('confirmer', 'donor', 'date'),
+                name='unique_daily_confirmation',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.confirmer} confirmed {self.donor} on {self.date}'
+
+
+class BloodRequestQuerySet(models.QuerySet):
+    def active(self):
+        return self.filter(status=BloodRequest.OPEN, needed_by__gte=timezone.localdate())
+
+
+class BloodRequest(models.Model):
+    OPEN = 'open'
+    FULFILLED = 'fulfilled'
+    CANCELLED = 'cancelled'
+    STATUS_CHOICES = [
+        (OPEN, 'Open'),
+        (FULFILLED, 'Fulfilled'),
+        (CANCELLED, 'Cancelled'),
+    ]
+
+    requester = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='blood_requests',
+    )
+    blood_group = models.CharField(_('patient blood group'), max_length=3, choices=BLOOD_GROUP_CHOICES)
+    units = models.PositiveSmallIntegerField(
+        _('bags needed'),
+        default=1,
+        validators=[MinValueValidator(1), MaxValueValidator(10)],
+    )
+    hospital = models.CharField(_('hospital'), max_length=150)
+    area = models.CharField(_('area'), max_length=20, choices=DonorProfile.AREA_CHOICES)
+    needed_by = models.DateField(_('needed by'))
+    contact_phone = models.CharField(
+        _('contact phone'),
+        max_length=16,
+        validators=User._meta.get_field('phone').validators,
+    )
+    note = models.TextField(_('details'), max_length=500, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = BloodRequestQuerySet.as_manager()
+
+    class Meta:
+        ordering = ['needed_by', '-created_at']
+
+    def __str__(self):
+        return f'{self.blood_group} at {self.hospital} by {self.needed_by}'
+
+    @property
+    def is_active(self):
+        return self.status == self.OPEN and self.needed_by >= timezone.localdate()
+
+    @property
+    def is_urgent(self):
+        return self.is_active and self.needed_by <= timezone.localdate() + timedelta(days=1)
+
+    @property
+    def compatible_groups(self):
+        return COMPATIBLE_DONORS[self.blood_group]
+
+
+def create_confirmation(confirmer, donor):
+    confirmation_date = timezone.localdate()
+
+    try:
+        with transaction.atomic():
+            User.objects.select_for_update().get(pk=confirmer.pk)
+
+            if donor.user_id == confirmer.pk:
+                raise ValidationError('You cannot confirm yourself.')
+
+            confirmations = Confirmation.objects.filter(
+                confirmer=confirmer,
+                date=confirmation_date,
+            )
+            if confirmations.filter(donor=donor).exists():
+                raise ValidationError('You have already confirmed this donor today.')
+            if confirmations.count() >= 2:
+                raise ValidationError('You can confirm at most two donors per day.')
+
+            return Confirmation.objects.create(
+                confirmer=confirmer,
+                donor=donor,
+                date=confirmation_date,
+            )
+    except IntegrityError as error:
+        if Confirmation.objects.filter(
+            confirmer=confirmer,
+            donor=donor,
+            date=confirmation_date,
+        ).exists():
+            raise ValidationError('You have already confirmed this donor today.') from error
+        raise

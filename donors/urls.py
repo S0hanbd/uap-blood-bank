@@ -1,0 +1,22 @@
+from django.conf import settings
+from django.urls import path
+from django.views.generic import TemplateView
+
+from . import views
+
+legal = {'contact_email': settings.CONTACT_EMAIL}
+
+urlpatterns = [
+    path('', views.home, name='home'),
+    path('search/', views.search, name='search'),
+    path('donors/<int:donor_id>/confirm/', views.confirm, name='confirm'),
+    path('register/', views.register, name='register'),
+    path('dashboard/', views.dashboard, name='dashboard'),
+    path('account/delete/', views.delete_account, name='delete_account'),
+    path('requests/', views.request_list, name='request_list'),
+    path('requests/new/', views.request_create, name='request_create'),
+    path('requests/<int:request_id>/close/', views.request_close, name='request_close'),
+    path('help/', TemplateView.as_view(template_name='pages/help.html'), name='help'),
+    path('terms/', TemplateView.as_view(template_name='pages/terms.html', extra_context=legal), name='terms'),
+    path('privacy/', TemplateView.as_view(template_name='pages/privacy.html', extra_context=legal), name='privacy'),
+]

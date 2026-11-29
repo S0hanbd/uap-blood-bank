@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Terms of use | UAP Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <h1>Terms of use</h1>
+    <p>Last updated 29 November 2026. By creating an account or using this site, you agree to these terms.</p>
+</section>
+
+<div class="prose">
+    <h2>What this service is</h2>
+    <p>UAP Blood Bank is a free, volunteer-run directory that helps members of the University of Asia Pacific community find blood donors and share urgent blood requests. It is not a hospital, a blood bank or a medical service. It does not collect, store, test or supply blood.</p>
+
+    <h2>Who can use it</h2>
+    <ul>
+        <li>Anyone can browse donors and requests. Only registered members see phone numbers.</li>
+        <li>Accounts are for UAP students, staff and alumni. Use your own UAP ID and your real name.</li>
+        <li>You are responsible for keeping your password safe and for everything done with your account.</li>
+    </ul>
+
+    <h2>Your responsibilities</h2>
+    <ul>
+        <li>Keep your blood group, phone number and availability accurate. Record each donation, and hide yourself from search when you can't donate.</li>
+        <li>Post blood requests only for real patients, with correct details, and close them when they are no longer needed.</li>
+        <li>Confirm a donor only after you actually reached them and they agreed to help.</li>
+        <li>Use donor contact details only to arrange a blood donation. Don't share them, sell them, add them to groups or use them for advertising.</li>
+        <li>Be polite. Donors are volunteers and may say no.</li>
+    </ul>
+
+    <h2>Never allowed</h2>
+    <ul>
+        <li>Asking for or offering money, gifts or favours in exchange for blood. Blood donation in this community is voluntary and unpaid.</li>
+        <li>Fake requests, fake accounts, or posting someone else's details without their permission.</li>
+        <li>Harassing donors, calling them repeatedly, or contacting them for anything other than donation.</li>
+        <li>Collecting data from the site in bulk, by script or otherwise.</li>
+    </ul>
+    <p>The administrators may edit or remove requests, and suspend or delete accounts that break these rules, without notice.</p>
+
+    <h2>Medical safety</h2>
+    <p>Information on this site, including blood-group compatibility and the 90-day rest period, is general guidance only. Qualified staff must screen every donation, and the hospital's blood bank must test and cross-match all blood before transfusion. Follow your doctor's advice over anything shown here.</p>
+
+    <h2>No guarantee</h2>
+    <p>The service is provided as it is. We can't promise that a donor will answer, that a request will be fulfilled, that the site will always be available, or that information members enter is correct. To the extent the law allows, the organisers and the University of Asia Pacific are not responsible for any loss or harm arising from use of the site or from arrangements made between members.</p>
+
+    <h2>Leaving and changes</h2>
+    <p>You can delete your account at any time from your profile page. We may update these terms. The date at the top shows the latest version, and continuing to use the site means you accept it.</p>
+
+    <h2>Contact</h2>
+    <p>{% if contact_email %}Questions or reports: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.{% else %}Send questions or reports to the site administrators.{% endif %} The <a href="{% url 'privacy' %}">Privacy notice</a> explains how we handle your data.</p>
+</div>
+{% endblock %}

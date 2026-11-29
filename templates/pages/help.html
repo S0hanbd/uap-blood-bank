@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}How to use | UAP Blood Bank{% endblock %}
+{% block description %}How to find a blood donor, post a request and manage your donor profile on UAP Blood Bank.{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <h1>How to use UAP Blood Bank</h1>
+    <p>Everything the site does, in the order you are likely to need it.</p>
+</section>
+
+<div class="prose">
+    <h2 id="find">Find a donor</h2>
+    <ol>
+        <li>Open <a href="{% url 'search' %}">Find donors</a> and pick the patient's blood group.</li>
+        <li>Tick <strong>Include every compatible blood group</strong> to also see donors whose blood the patient can safely receive. For example, a B+ patient can receive B+, B-, O+ and O-.</li>
+        <li>Narrow by area, or search by name, UAP ID or department.</li>
+        <li>Donors who can give today are listed first. Others show the date they become available.</li>
+        <li><a href="{% url 'login' %}">Log in</a> to see phone numbers. Each donor card then has a Call button and a WhatsApp button.</li>
+    </ol>
+    <p>Always ask the hospital's blood bank to test and cross-match the blood. This site only helps you reach people. It does not check anyone's health.</p>
+
+    <h2 id="confirm">Confirm a donor</h2>
+    <p>After you reach a donor and they agree to help, press <strong>Confirm donor</strong> on their card. Other members then see that the donor answered today. You can confirm up to two donors a day, each once, and never yourself.</p>
+
+    <h2 id="requests">Post a blood request</h2>
+    <ol>
+        <li>Press <a href="{% url 'request_create' %}">Post an urgent request</a>. You need an account.</li>
+        <li>Give the blood group, number of bags, hospital, area, the date it is needed by, a contact number and any details such as the ward or bed number. The date can be up to 60 days ahead.</li>
+        <li>The request appears at once on <a href="{% url 'request_list' %}">Blood requests</a> and on the home page. Donors whose blood can help also see it on their profile page.</li>
+        <li>When you have enough blood, press <strong>Mark fulfilled</strong>. If plans change, press <strong>Cancel request</strong>. Requests also close by themselves after their date.</li>
+    </ol>
+    <p>Only signed-in members see the contact number on a request.</p>
+
+    <h2 id="donor">Become a donor</h2>
+    <ol>
+        <li><a href="{% url 'register' %}">Create an account</a> with your UAP ID, full name, email and phone number.</li>
+        <li>Add your blood group, department, batch and area on <strong>My donor profile</strong>.</li>
+        <li>Each time you give blood, record the date and place under <strong>Record a donation</strong>. Your "Can donate now" status then pauses for 90 days and your profile shows a countdown.</li>
+        <li>Hide yourself from search when you can't donate for a while, for example during illness, travel or exams. Show yourself again any time.</li>
+    </ol>
+
+    <h2 id="eligibility">Who can give blood</h2>
+    <p>General guidance for whole-blood donation. The doctor at the donation centre makes the final decision.</p>
+    <ul>
+        <li>Age 18 to 60, weight at least 50 kg, and feeling well on the day.</li>
+        <li>At least 90 days since your last whole-blood donation.</li>
+        <li>No fever, cold or antibiotics in the last two weeks.</li>
+        <li>Wait if you recently had a tattoo or piercing or surgery, or if you are pregnant or breastfeeding.</li>
+        <li>Eat a proper meal, drink plenty of water and sleep well before donating.</li>
+    </ul>
+
+    <h2 id="account">Your account</h2>
+    <ul>
+        <li>Log in with your UAP ID and password. Forgot it? <a href="{% url 'password_reset_hyphen' %}">Reset your password</a> and follow the link in the email.</li>
+        <li>Update your details on <strong>My donor profile</strong> at any time.</li>
+        <li>To leave, use <strong>Delete account</strong> at the bottom of your profile page. This permanently removes your account, donor profile, donation history, confirmations and requests.</li>
+    </ul>
+
+    <p>See also the <a href="{% url 'terms' %}">Terms of use</a> and the <a href="{% url 'privacy' %}">Privacy notice</a>.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Post a blood request | UAP Blood Bank{% endblock %}
+
+{% block content %}
+<section class="form-page form-page-wide">
+    <div class="page-head">
+        <h1>Post a blood request</h1>
+        <p>Members see your request straight away, and donors who match see it on their profile page. Close it once you have enough donors.</p>
+    </div>
+    <form class="panel panel-pad stacked-form" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <fieldset class="group-picker{% if form.blood_group.errors %} has-error{% endif %}">
+            <legend>{{ form.blood_group.label }}</legend>
+            <div>
+                {% for radio in form.blood_group %}{% if radio.data.value %}
+                    <label for="{{ radio.id_for_label }}">
+                        <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" id="{{ radio.id_for_label }}"{% if radio.data.selected %} checked{% endif %} required>
+                        <span class="chip">{{ radio.choice_label }}</span>
+                    </label>
+                {% endif %}{% endfor %}
+            </div>
+            {% for error in form.blood_group.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </fieldset>
+        {% for field in form %}
+            {% if field.name != 'blood_group' %}
+                {% if field.name == 'units' or field.name == 'area' or field.name == 'contact_phone' %}<div class="form-row">{% endif %}
+                <div class="form-field{% if field.errors %} has-error{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+                    {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                </div>
+                {% if field.name == 'hospital' or field.name == 'needed_by' or field.name == 'contact_phone' %}</div>{% endif %}
+            {% endif %}
+        {% endfor %}
+        <button class="button" type="submit">Post request</button>
+    </form>
+</section>
+{% endblock %}

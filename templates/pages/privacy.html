@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Privacy notice | UAP Blood Bank{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <h1>Privacy notice</h1>
+    <p>Last updated 29 November 2026. What we store, who can see it, and how to remove it.</p>
+</section>
+
+<div class="prose">
+    <h2>What we store</h2>
+    <ul>
+        <li><strong>Account:</strong> UAP ID, full name, email address, phone number and a hashed password. We never store your password itself.</li>
+        <li><strong>Donor profile:</strong> blood group, department, batch, area, and whether you appear in search.</li>
+        <li><strong>Donations:</strong> the date and place of each donation you record.</li>
+        <li><strong>Confirmations:</strong> which donors you confirmed, and on which day.</li>
+        <li><strong>Blood requests:</strong> blood group, bags, hospital, area, date, contact number and the details you post.</li>
+    </ul>
+    <p>We use one session cookie to keep you logged in and one security cookie that protects forms. There are no advertising or tracking cookies and no analytics. The site loads its font from Google Fonts, which receives your IP address with that request.</p>
+
+    <h2>Who can see what</h2>
+    <ul>
+        <li><strong>Everyone:</strong> a listed donor's name, blood group, department, batch, area and availability, and open requests without their contact number.</li>
+        <li><strong>Signed-in members:</strong> donor phone numbers and request contact numbers as well.</li>
+        <li><strong>Only you and the administrators:</strong> your UAP ID, email address and donation history.</li>
+    </ul>
+    <p>Hide yourself from search on your profile page to take your donor listing off the site. We never sell your data or share it with anyone else, except when the law requires it.</p>
+
+    <h2>Why we use it</h2>
+    <p>Only to let people who need blood reach willing donors, to work out when you can donate again, to send password-reset emails, and to keep the service free of abuse.</p>
+
+    <h2>How long we keep it</h2>
+    <p>As long as your account exists. When you delete your account, your account, donor profile, donations, confirmations and requests are removed straight away. Copies in server backups are overwritten in the normal backup cycle.</p>
+
+    <h2>Your choices</h2>
+    <ul>
+        <li>See and correct your details on your profile page at any time.</li>
+        <li>Hide yourself from search, or delete your account permanently, from the same page.</li>
+        <li>{% if contact_email %}Email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}Contact the site administrators{% endif %} for a copy of your data or with any privacy question.</li>
+    </ul>
+
+    <h2>Security</h2>
+    <p>The site runs over HTTPS, passwords are hashed, and phone numbers are hidden from visitors who aren't signed in. No system is perfectly secure, so use a password you don't use anywhere else.</p>
+
+    <p>See also the <a href="{% url 'terms' %}">Terms of use</a>.</p>
+</div>
+{% endblock %}
