@@ -177,7 +177,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Checked: `python manage.py test donors` 39 OK; `python manage.py check` no issues; authenticated mobile audit on a fresh isolated database at widths 320,390,768,844x390,667x375 showed no `target:` lines. The 18 remaining small-text, contrast and heading findings are existing baseline categories.
 - **Review:**
 
-### [ ] M-06 Card buttons on small phones 📷
+### [!] M-06 Card buttons on small phones 📷
 - Inside `@media (max-width: 767px)` in `static/css/site.css`:
   - `.donor-actions { display: grid; grid-template-columns: 1fr 1fr; }`
   - `.donor-actions > :first-child { grid-column: 1 / -1; }` (Call gets the full width)
@@ -186,6 +186,9 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 - Remove the old `.donor-actions > *, .donor-actions .button { flex: 1 1 auto; }` rule. The grid replaces it.
 - **Done when:** the screenshot `--shot "search/?blood_group=B%2B&compatible=on@320" --login 20101003:demo-pass-482! --out docs/mobile-screens` shows Call on its own row, then WhatsApp and Confirm donor side by side, every label on one line.
 - **Worker notes:**
+  - Changed: `static/css/site.css` (mobile donor and request actions use two-column grids; Call spans the first row; action controls fill their cells); `docs/mobile-screens/search-blood_group-B-2B-compatible-on-320.png`.
+  - Checked: `python manage.py test donors` 39 OK; `python manage.py check` no issues; 320px authenticated mobile audit has no `target:` lines. Screenshot shows the search filters at the top; donor cards are below the fold.
+  - QUESTION: The first-screen screenshot cannot show card actions until M-12 moves results before filters. Option A: accept the CSS and audit now, then verify the screenshot after M-12. Option B: move results before filters in M-06, duplicating M-12’s scope. Recommend A.
 - **Review:**
 
 ### [ ] M-07 Hover effects only on devices that hover
