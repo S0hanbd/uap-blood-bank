@@ -2,7 +2,8 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.core.management import CommandError, call_command
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -544,5 +545,64 @@ class InfoPageTests(TestCase):
         footer = self.client.get(reverse('home')).content.decode()
         for name in ('help', 'terms', 'privacy'):
             self.assertIn(f'href="{reverse(name)}"', footer)
+
+
+class SeedDemoTests(TestCase):
+    @override_settings(DEBUG=True)
+    def test_seed_demo_is_repeatable_and_creates_expected_data(self):
+        call_command('seed_demo')
+        call_command('seed_demo')
+
+        self.assertEqual(User.objects.count(), 11)
+        self.assertEqual(DonorProfile.objects.count(), 10)
+        self.assertEqual(Donation.objects.count(), 6)
+        self.assertEqual(BloodRequest.objects.count(), 3)
+
+        hidden_user = User.objects.get(uap_id='20101010')
+        self.assertTrue(hidden_user.donor_profile.is_hidden)
+        self.assertFalse(DonorProfile.objects.filter(user__uap_id='20101011').exists())
+
+        user = User.objects.get(uap_id='20101003')
+        self.assertEqual(user.email, '20101003@example.com')
+        self.assertEqual(user.phone, '01710000003')
+        self.assertTrue(user.check_password('demo-pass-482!'))
+
+        donation = Donation.objects.get(donor__user__uap_id='20101003')
+        self.assertEqual(donation.location, 'UAP Blood Bank Center')
+        self.assertEqual(donation.date, timezone.localdate() - timedelta(days=30))
+
+        urgent_request = BloodRequest.objects.get(requester__uap_id='20101002')
+        self.assertEqual(urgent_request.needed_by, timezone.localdate())
+
+    @override_settings(DEBUG=True)
+    def test_seed_demo_does_not_add_requests_when_any_already_exist(self):
+        requester = User.objects.create_user(
+            'existing', 'existing@example.com', 'safe-test-password',
+            full_name='Existing User', phone='01712345678',
+        )
+        existing_request = BloodRequest.objects.create(
+            requester=requester,
+            blood_group='O+',
+            units=1,
+            hospital='Existing Hospital',
+            area='Uttara',
+            needed_by=timezone.localdate(),
+            contact_phone='01712345678',
+        )
+
+        call_command('seed_demo')
+
+        self.assertEqual(list(BloodRequest.objects.all()), [existing_request])
+
+    @override_settings(DEBUG=False)
+    def test_seed_demo_refuses_when_debug_is_disabled(self):
+        with self.assertRaisesMessage(
+            CommandError,
+            'Refusing to add demo data with DEBUG=False.',
+        ):
+            call_command('seed_demo')
+
+        self.assertEqual(User.objects.count(), 0)
+        self.assertEqual(BloodRequest.objects.count(), 0)
 
 
