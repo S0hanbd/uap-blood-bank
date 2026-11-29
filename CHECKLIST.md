@@ -151,7 +151,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Checked: `python manage.py test donors` 38 OK; `python manage.py check` no issues; `node scripts/mobile_check.mjs --base http://127.0.0.1:8003 --widths 320 --login 20101003:demo-pass-482!` reported no `overflow:` failures including `/requests/` with the long hospital name. The 30 remaining findings match the known baseline categories; no new failures.
 - **Review:**
 
-### [ ] M-04 Notched phones and landscape 📷
+### [!] M-04 Notched phones and landscape 📷
 - In `templates/base.html` **and** `templates/500.html`, set the viewport meta to `width=device-width, initial-scale=1, viewport-fit=cover`. Never add `maximum-scale` or `user-scalable`.
 - In `static/css/site.css`:
   - `body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }`
@@ -159,6 +159,9 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - At the end, `@media (orientation: landscape) and (max-height: 500px) { .site-header { position: static; } .mobile-menu nav { max-height: calc(100dvh - 90px); overflow-y: auto; } }`
 - **Done when:** `--widths 844x390,667x375` shows no new problems, and the screenshot `--shot dashboard/@844x390 --login 20101003:demo-pass-482! --out docs/mobile-screens` shows the content starting right under the header.
 - **Worker notes:**
+  - Changed: `templates/base.html` and `templates/500.html` (`viewport-fit=cover`); `static/css/site.css` (safe-area padding and short-landscape header/menu rules); `docs/mobile-screens/dashboard-844x390.png`.
+  - Checked: `python manage.py test donors` 38 OK; `python manage.py check` no issues; screenshot at dashboard/@844x390 shows content below header. Landscape audit at 844x390,667x375 found the 30 known baseline findings plus one extra `a.button "Become a donor"` 42px target at 844x390.
+  - QUESTION: Is the 42px CTA found at 844x390 acceptable to treat as an existing `.button-small` issue for M-05 to resolve, rather than adding an M-04-specific fix? Recommend treating it as pending M-05, then checking M-04 again after the 44px minimum is applied.
 - **Review:**
 
 ### [ ] M-05 Touch targets at least 44 px
