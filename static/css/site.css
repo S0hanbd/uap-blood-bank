@@ -303,6 +303,11 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
     *, *::before, *::after { transition-duration: 0ms !important; scroll-behavior: auto !important; }
 }
 
+@media (max-width: 919px) {
+    .desktop-nav { display: none; }
+    .mobile-menu { display: block; }
+}
+
 @media (max-width: 900px) {
     .search-layout { grid-template-columns: 1fr; }
     .search-layout > form.filters { order: 2; }
@@ -313,8 +318,6 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 }
 
 @media (max-width: 767px) {
-    .desktop-nav { display: none; }
-    .mobile-menu { display: block; }
     .container { width: min(1160px, calc(100% - 2rem)); }
     .hero { padding: 1.5rem 1.25rem; border-radius: var(--radius-m); }
     .steps, .dash-grid, .form-row { grid-template-columns: 1fr; }

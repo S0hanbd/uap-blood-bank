@@ -216,7 +216,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 
 ## C. Navigation and structure
 
-### [r] M-08 Mobile menu
+### [x] M-08 Mobile menu
 In `templates/base.html`:
 - Remove `aria-label="Open menu"` from `<summary>`. It hides the visible word "Menu" from voice-control users (WCAG 2.5.3).
 - Add `aria-current="page"` to the mobile menu links, using the same `url_name` tests as the desktop nav (it's inside the same `{% with %}` block).
@@ -227,6 +227,8 @@ In `templates/base.html`:
   - Changed: `templates/base.html` (mobile current-page links, removed summary `aria-label`, added “How to use” in both navs); `donors/tests.py` (navigation regression test).
   - Checked: focused test passed; full `python manage.py test donors` 40 OK; `python manage.py check` no issues; mobile audit on port 8003 reported the same 18 baseline findings with no new M-08 findings.
   - Note: The pre-fix test failed at `donors/tests.py:278` because the mobile “Find donors” link lacked `aria-current="page"`; it passes after the template update.
+  - Changed: `static/css/site.css` (moved the mobile-menu breakpoint to 919px).
+  - Checked: `python manage.py test donors` 43 OK; `python manage.py check` no issues; `git diff --check` clean; mobile audit found only 17 known M-15 issues. Browser: at 768/844/900px desktop nav is hidden and Menu is 44px; at 920px mobile nav is hidden and all five desktop links/buttons are 44px.
 - **Review:** 2026-11-30 reopened. The menu items are right, but the extra "How to use" link makes the desktop nav wrap onto two lines from 768px to 900px, signed in or out (links are 67px tall; one line from 920px). Fix: move `.desktop-nav { display: none; }` and `.mobile-menu { display: block; }` from the 767px query into a new `@media (max-width: 919px)` block. Done when: at 768, 844 and 900 the Menu button shows; at 920 every desktop nav link is 44px tall.
 
 ### [v] M-09 Heading order on the requests page
