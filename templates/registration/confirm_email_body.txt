@@ -1,0 +1,7 @@
+Hi {{ user.full_name }},
+
+Confirm your UAP Blood Bank account by opening this link:
+
+{{ confirm_url }}
+
+This link expires in 3 days.

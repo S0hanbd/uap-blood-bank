@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirm your email | UAP Blood Bank{% endblock %}
+
+{% block content %}
+    <section class="panel panel-pad">
+        {% if expired %}
+            <h1>This link has expired</h1>
+            <p>Sign in and request a new confirmation link from your dashboard.</p>
+        {% else %}
+            <h1>Confirm your email</h1>
+            <p>Confirm your university email to see donor contact details and post blood requests.</p>
+            <form method="post">
+                {% csrf_token %}
+                <button class="button" type="submit">Confirm my email</button>
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}

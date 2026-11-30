@@ -5,7 +5,12 @@
 
 {% block content %}
 {% if not user.email_verified %}
-    <p class="panel panel-pad" role="status">Confirm your email to appear in search and see phone numbers.</p>
+    <section class="panel panel-pad" role="status">
+        <p>Confirm your email to appear in search and see phone numbers.</p>
+        <form method="post" action="{% url 'confirm_email_resend' %}">
+            {% csrf_token %}<button class="button button-outline" type="submit">Send the link again</button>
+        </form>
+    </section>
 {% endif %}
 
 <section class="page-head">

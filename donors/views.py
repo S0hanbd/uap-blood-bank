@@ -1,9 +1,11 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.core import signing
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import BooleanField, Case, Count, F, Q, Value, When
@@ -11,6 +13,7 @@ from django.http import HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from .emails import send_confirmation
 from .forms import BloodRequestForm, DonationForm, DonorProfileForm, RegisterForm, SearchForm
 from .models import (
     COMPATIBLE_DONORS,
@@ -119,9 +122,62 @@ def register(request):
     if request.method == 'POST' and form.is_valid():
         user = form.save()
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-        messages.success(request, 'Your account has been created.')
+        if send_confirmation(request, user):
+            messages.success(request, 'Your account has been created. Check your email to confirm it.')
+        else:
+            messages.error(request, "We couldn't send the email. Try again from your profile page.")
         return redirect('dashboard')
     return render(request, 'donors/register.html', {'form': form})
+
+
+def confirm_email(request, token):
+    try:
+        data = signing.loads(token, salt='confirm-email', max_age=3 * 24 * 60 * 60)
+    except (signing.BadSignature, TypeError, ValueError):
+        return render(request, 'registration/confirm_email.html', {'expired': True})
+
+    if not isinstance(data, dict):
+        return render(request, 'registration/confirm_email.html', {'expired': True})
+
+    try:
+        user = User.objects.get(pk=data.get('user'))
+    except (User.DoesNotExist, TypeError, ValueError):
+        return render(request, 'registration/confirm_email.html', {'expired': True})
+
+    if (
+        not user.is_active
+        or data.get('email') != user.email
+        or user.email.rpartition('@')[2].lower() != settings.ALLOWED_EMAIL_DOMAIN
+    ):
+        return render(request, 'registration/confirm_email.html', {'expired': True})
+
+    if user.email_verified:
+        return redirect('login')
+
+    if request.method == 'GET':
+        return render(request, 'registration/confirm_email.html')
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['GET', 'POST'])
+
+    user.email_verified = True
+    user.save(update_fields=['email_verified'])
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    messages.success(request, 'Your email is confirmed.')
+    return redirect('dashboard')
+
+
+@login_required
+def confirm_email_resend(request):
+    if request.method != 'POST':
+        return HttpResponseNotAllowed(['POST'])
+
+    if request.user.email_verified:
+        messages.error(request, 'Your email is already confirmed.')
+    elif send_confirmation(request, request.user):
+        messages.success(request, 'A confirmation link has been sent to your email.')
+    else:
+        messages.error(request, "We couldn't send the email. Try again from your profile page.")
+    return redirect('dashboard')
 
 
 @login_required

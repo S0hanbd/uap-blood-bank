@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from django.contrib import admin
 from django.contrib.auth.tokens import default_token_generator
+from django.core import mail, signing
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
@@ -434,6 +435,152 @@ class EmailVerificationTests(TestCase):
         self.assertIn('email_verified', user_admin.list_display)
         self.assertIn('email_verified', fieldset_fields)
         self.assertIn('email_verified', add_fieldset_fields)
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class EmailConfirmationLinkTests(TestCase):
+    def test_registration_email_link_confirms_user_and_unlocks_contacts(self):
+        response = self.client.post('/register/', {
+            'uap_id': '900001',
+            'full_name': 'Email Confirm User',
+            'email': 'email-confirm@uap-bd.edu',
+            'phone': '01712345678',
+            'password1': 'safe-test-password',
+            'password2': 'safe-test-password',
+        })
+
+        self.assertRedirects(response, '/dashboard/')
+        user = User.objects.get(uap_id='900001')
+        self.assertFalse(user.email_verified)
+        self.assertEqual(len(mail.outbox), 1)
+        link = re.search(r'https?://testserver(?P<path>/confirm-email/\S+)', mail.outbox[0].body)
+        self.assertIsNotNone(link)
+        path = link.group('path')
+
+        self.assertContains(self.client.get(path), 'Confirm my email')
+        user.refresh_from_db()
+        self.assertFalse(user.email_verified)
+
+        response = self.client.post(path)
+        self.assertRedirects(response, '/dashboard/')
+        user.refresh_from_db()
+        self.assertTrue(user.email_verified)
+
+        donor = User.objects.create_user(
+            '900002',
+            'visible-donor@uap-bd.edu',
+            'safe-test-password',
+            full_name='Visible Donor',
+            phone='01812345678',
+            email_verified=True,
+        )
+        DonorProfile.objects.create(
+            user=donor,
+            blood_group='O+',
+            department='CSE',
+            batch_name='2025',
+            area='Mirpur',
+        )
+        self.assertContains(self.client.get('/search/'), donor.phone)
+
+        self.client.logout()
+        response = self.client.get(path)
+        self.assertRedirects(response, '/login/', fetch_redirect_response=False)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_expired_confirmation_link_is_rejected(self):
+        user = self.create_user()
+        with patch('django.core.signing.time.time', return_value=0):
+            token = self.make_token(user)
+
+        response = self.client.get(reverse('confirm_email', kwargs={'token': token}))
+
+        self.assertContains(response, 'This link has expired')
+        user.refresh_from_db()
+        self.assertFalse(user.email_verified)
+
+    def test_confirmation_link_for_old_email_is_rejected(self):
+        user = self.create_user()
+        token = self.make_token(user)
+        user.email = 'new-address@uap-bd.edu'
+        user.save(update_fields=['email'])
+
+        response = self.client.post(reverse('confirm_email', kwargs={'token': token}))
+
+        self.assertContains(response, 'This link has expired')
+        user.refresh_from_db()
+        self.assertFalse(user.email_verified)
+
+    def test_inactive_account_confirmation_link_is_rejected(self):
+        user = self.create_user()
+        token = self.make_token(user)
+        user.is_active = False
+        user.save(update_fields=['is_active'])
+
+        response = self.client.post(reverse('confirm_email', kwargs={'token': token}))
+
+        self.assertContains(response, 'This link has expired')
+        user.refresh_from_db()
+        self.assertFalse(user.email_verified)
+
+    def test_non_university_account_confirmation_link_is_rejected(self):
+        user = self.create_user('outside@example.com')
+        token = self.make_token(user)
+
+        response = self.client.post(reverse('confirm_email', kwargs={'token': token}))
+
+        self.assertContains(response, 'This link has expired')
+        user.refresh_from_db()
+        self.assertFalse(user.email_verified)
+
+    def test_unconfirmed_dashboard_can_resend_and_resend_is_post_only(self):
+        user = self.create_user()
+        self.client.force_login(user)
+
+        self.assertContains(self.client.get('/dashboard/'), 'Send the link again')
+        self.assertEqual(self.client.get(reverse('confirm_email_resend')).status_code, 405)
+        response = self.client.post(reverse('confirm_email_resend'))
+
+        self.assertRedirects(response, '/dashboard/')
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_registration_keeps_account_when_confirmation_email_fails(self):
+        with patch('donors.emails.send_mail', side_effect=OSError('SMTP unavailable')):
+            with self.assertLogs('donors.emails', level='ERROR'):
+                response = self.client.post('/register/', {
+                    'uap_id': '900003',
+                    'full_name': 'Email Fail User',
+                    'email': 'email-fail@uap-bd.edu',
+                    'phone': '01712345678',
+                    'password1': 'safe-test-password',
+                    'password2': 'safe-test-password',
+                })
+
+        self.assertRedirects(response, '/dashboard/', fetch_redirect_response=False)
+        user = User.objects.get(uap_id='900003')
+        self.assertFalse(user.email_verified)
+        self.assertContains(
+            self.client.get('/dashboard/'),
+            "We couldn't send the email. Try again from your profile page.",
+            html=True,
+        )
+
+    @staticmethod
+    def create_user(email='email-confirm@uap-bd.edu'):
+        return User.objects.create_user(
+            '900004',
+            email,
+            'safe-test-password',
+            full_name='Email Confirm User',
+            phone='01712345678',
+        )
+
+    @staticmethod
+    def make_token(user):
+        return signing.dumps(
+            {'user': user.pk, 'email': user.email},
+            salt='confirm-email',
+        )
 
 
 class ConfirmationTests(TestCase):
