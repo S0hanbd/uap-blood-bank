@@ -188,6 +188,7 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .results-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 1rem; }
 .results-head h2 { margin: 0; font-size: 1.2rem; }
 .results-head p { margin: 0; color: var(--muted); }
+.only-mobile { display: none; }
 .donor-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
 .donor-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.6rem 1.1rem; align-items: center; padding: 1.1rem 1.25rem; transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
 .donor-card h3 { margin: 0; overflow-wrap: anywhere; }
@@ -304,7 +305,9 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 
 @media (max-width: 900px) {
     .search-layout { grid-template-columns: 1fr; }
+    .search-layout > form.filters { order: 2; }
     .filters { position: static; }
+    .only-mobile { display: inline-flex; }
     .request-list { grid-template-columns: 1fr; }
     .hero { grid-template-columns: 1fr; }
 }

@@ -346,6 +346,17 @@ class DonorViewsTests(TestCase):
         )[1].split('</nav>', 1)[0]
         self.assertIn('href="/help/" aria-current="page">How to use</a>', help_nav)
 
+    def test_search_page_links_mobile_results_to_filters(self):
+        response = self.client.get('/search/')
+        content = response.content.decode()
+        results_head = content.split('<div class="results-head">', 1)[1].split('</div>', 1)[0]
+
+        self.assertIn('id="filters"', content)
+        self.assertIn(
+            '<a class="text-link only-mobile" href="#filters">Change filters</a>',
+            results_head,
+        )
+
     def test_search_filters_hidden_donors_and_matches_case_insensitively(self):
         response = self.client.get('/search/', {
             'blood_group': 'A+',

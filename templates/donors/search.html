@@ -9,7 +9,7 @@
 </section>
 
 <div class="search-layout">
-    <form class="panel panel-pad filters" method="get" action="{% url 'search' %}" aria-label="Filter donors">
+    <form id="filters" class="panel panel-pad filters" method="get" action="{% url 'search' %}" aria-label="Filter donors">
         <fieldset class="group-picker">
             <legend>Patient blood group</legend>
             <div>
@@ -38,6 +38,7 @@
     <section aria-labelledby="results-title">
         <div class="results-head">
             <h2 id="results-title">{{ page_obj.paginator.count }} donor{{ page_obj.paginator.count|pluralize }}</h2>
+            <a class="text-link only-mobile" href="#filters">Change filters</a>
             {% if not user.is_authenticated %}<p><a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in</a> to see contact details</p>{% endif %}
         </div>
         {% if page_obj.object_list %}
