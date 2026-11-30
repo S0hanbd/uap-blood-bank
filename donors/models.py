@@ -110,6 +110,11 @@ class User(AbstractUser):
         super().save(*args, **kwargs)
 
 
+class DonorProfileQuerySet(models.QuerySet):
+    def listed(self):
+        return self.filter(is_hidden=False, user__is_active=True)
+
+
 class DonorProfile(models.Model):
     BLOOD_GROUP_CHOICES = BLOOD_GROUP_CHOICES
     AREA_CHOICES = [
@@ -134,6 +139,7 @@ class DonorProfile(models.Model):
     area = models.CharField(max_length=20, choices=AREA_CHOICES)
     last_donation_date = models.DateField(blank=True, null=True)
     is_hidden = models.BooleanField(default=False)
+    objects = DonorProfileQuerySet.as_manager()
 
     @property
     def next_eligible_date(self):
@@ -201,7 +207,11 @@ class Confirmation(models.Model):
 
 class BloodRequestQuerySet(models.QuerySet):
     def active(self):
-        return self.filter(status=BloodRequest.OPEN, needed_by__gte=timezone.localdate())
+        return self.filter(
+            status=BloodRequest.OPEN,
+            needed_by__gte=timezone.localdate(),
+            requester__is_active=True,
+        )
 
 
 class BloodRequest(models.Model):

@@ -416,6 +416,33 @@ class DonorViewsTests(TestCase):
         self.assertEqual(response.context['active_users'], 3)
         self.assertEqual(response.context['visible_donors'], 2)
 
+    def test_inactive_accounts_are_excluded_from_public_pages(self):
+        suspended = self.create_user('300006', 'suspended@example.com', 'Suspended Donor')
+        suspended_profile = self.create_profile(
+            suspended,
+            blood_group='O+',
+            department='Medicine',
+        )
+        make_request(suspended, blood_group='O+')
+        Donation.objects.create(donor=self.owner_profile)
+        Donation.objects.create(donor=suspended_profile)
+        suspended.is_active = False
+        suspended.save(update_fields=['is_active'])
+
+        home_response = self.client.get('/')
+        self.assertEqual(home_response.context['visible_donors'], 2)
+        self.assertEqual(dict(home_response.context['blood_groups'])['O+'], 0)
+        self.assertEqual(home_response.context['total_donations'], 1)
+        self.assertNotContains(home_response, suspended.full_name)
+
+        for path in ('/search/', '/requests/'):
+            with self.subTest(path=path):
+                self.assertNotContains(self.client.get(path), suspended.full_name)
+
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse('confirm', args=[suspended_profile.pk]))
+        self.assertEqual(response.status_code, 404)
+
     def test_mobile_navigation_marks_current_page_and_names_menu_summary(self):
         response = self.client.get('/search/')
         content = response.content.decode()

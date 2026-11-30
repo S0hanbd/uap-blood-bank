@@ -26,7 +26,7 @@ from .models import (
 def home(request):
     today = timezone.localdate()
     ready = dict(
-        DonorProfile.objects.filter(is_hidden=False)
+        DonorProfile.objects.listed()
         .filter(Q(last_donation_date__isnull=True) | Q(last_donation_date__lte=today - timedelta(days=90)))
         .values_list('blood_group')
         .annotate(total=Count('pk'))
@@ -34,9 +34,9 @@ def home(request):
     return render(request, 'donors/home.html', {
         'blood_groups': [(code, ready.get(code, 0)) for code, _ in DonorProfile.BLOOD_GROUP_CHOICES],
         'search_form': SearchForm(),
-        'total_donations': Donation.objects.count(),
+        'total_donations': Donation.objects.filter(donor__user__is_active=True).count(),
         'active_users': User.objects.filter(is_active=True).count(),
-        'visible_donors': DonorProfile.objects.filter(is_hidden=False).count(),
+        'visible_donors': DonorProfile.objects.listed().count(),
         'open_requests': BloodRequest.objects.active()[:3],
         'open_request_count': BloodRequest.objects.active().count(),
     })
@@ -45,7 +45,7 @@ def home(request):
 def search(request):
     today = timezone.localdate()
     form = SearchForm(request.GET or None)
-    donors = DonorProfile.objects.filter(is_hidden=False).select_related('user').annotate(
+    donors = DonorProfile.objects.listed().select_related('user').annotate(
         eligible_for_search=Case(
             When(last_donation_date__isnull=True, then=Value(True)),
             When(last_donation_date__lte=today - timedelta(days=90), then=Value(True)),
@@ -98,7 +98,7 @@ def confirm(request, donor_id):
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
 
-    donor = get_object_or_404(DonorProfile, pk=donor_id, is_hidden=False)
+    donor = get_object_or_404(DonorProfile.objects.listed(), pk=donor_id)
     try:
         create_confirmation(request.user, donor)
     except ValidationError as error:
