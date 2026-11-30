@@ -333,7 +333,7 @@ In `templates/base.html`:
   - Checked: four expected regression failures before the fix; focused M-13 tests 5 OK; `python manage.py test donors` 52 OK; `python manage.py check` no issues; authenticated mobile audit `OK: no problems found`; `git diff --check` clean.
 - **Review:** 2026-12-01 reopened. Chips are correct. Three fixes; the first two come from my task text. (1) ARIA does not allow `aria-label` on a plain span, and in Chrome the text "B+" is still exposed to screen readers. Add `role="img"` to the three `.blood-type` spans that have the label (`search.html`, `_request_card.html`, `dashboard.html`). (2) Home tiles: the label must contain the visible words (WCAG 2.5.3). Use `{{ code|spoken }}, {% if ready %}{{ ready }} ready{% else %}none yet{% endif %}`. (3) `dashboard.html` "people looking for {{ donor.blood_group }}" still reads "B dash": use the same hidden-code plus `visually-hidden` spoken pair as the chips. Done when: a test asserts `role="img" aria-label="Blood group ... "` on /search/ and the new home label for one ready and one empty group; the tests pass.
 
-### [r] M-14 Rest meter and WhatsApp link speak clearly
+### [x] M-14 Rest meter and WhatsApp link speak clearly
 - `dashboard.html` around line 22, `.meter`: add `aria-valuetext`, set to `Ready to donate` when `donor.is_eligible`, otherwise `{{ donor.days_until_eligible }} days until you can donate`. (Messages are already `aria-live` and errors already `role="alert"`; leave them.)
 - `search.html` around line 55, the WhatsApp link opens a new tab: add `<span class="visually-hidden"> (opens WhatsApp)</span>` inside it.
 - Test: the dashboard for 20101003 (cooldown) contains `days until you can donate`; for 20101001 (eligible) it contains `aria-valuetext="Ready to donate"`.
@@ -341,6 +341,8 @@ In `templates/base.html`:
 - **Worker notes:**
   - Changed: `templates/donors/dashboard.html` (cooldown/ready `aria-valuetext`); `templates/donors/search.html` (visually hidden WhatsApp new-tab notice); `donors/tests.py` (three accessibility regressions).
   - Checked: pre-fix all 3 targeted tests failed for the missing strings; after fix 3 OK; `python manage.py test donors` 49 OK; `python manage.py check` no issues; mobile audit has only 17 known M-15 findings (e.g. 13.4px small text and 2.81:1 contrast); `git diff --check` clean.
+  - Changed: `templates/donors/dashboard.html` (pluralized cooldown `aria-valuetext`); `donors/tests.py` (89-day singular-day regression).
+  - Checked: regression failed before fix at `donors/tests.py:573` with `1 days`; focused M-14 tests 4 OK; `python manage.py test donors` 53 OK; `python manage.py check` no issues; authenticated mobile audit `OK: no problems found`; `git diff --check` clean.
 - **Review:** 2026-12-01 reopened. WhatsApp text and both meter states work. One fix, from my task text: with one day left the meter says "1 days". Use `{{ donor.days_until_eligible }} day{{ donor.days_until_eligible|pluralize }} until you can donate`. Done when: a test with a last donation 89 days ago finds `aria-valuetext="1 day until you can donate"`.
 
 ### [v] M-15 Text size and contrast

@@ -563,6 +563,15 @@ class RestMeterAccessibilityTests(TestCase):
             f'aria-valuetext="{self.cooldown_profile.days_until_eligible} days until you can donate"',
         )
 
+    def test_one_day_cooldown_uses_singular_meter_text(self):
+        self.cooldown_profile.last_donation_date = timezone.localdate() - timedelta(days=89)
+        self.cooldown_profile.save(update_fields=['last_donation_date'])
+        self.client.force_login(self.cooldown_user)
+
+        response = self.client.get('/dashboard/')
+
+        self.assertContains(response, 'aria-valuetext="1 day until you can donate"')
+
     def test_eligible_meter_says_ready_to_donate(self):
         self.client.force_login(self.eligible_user)
 
