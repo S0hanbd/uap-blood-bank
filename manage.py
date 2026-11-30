@@ -19,4 +19,9 @@ def main():
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] in {
+        'runserver', 'test', 'check', 'makemigrations', 'migrate', 'seed_demo',
+        'shell', 'createsuperuser', 'dumpdata', 'loaddata',
+    }:
+        os.environ.setdefault('DEBUG', 'True')
     main()

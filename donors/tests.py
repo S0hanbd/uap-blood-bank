@@ -1,4 +1,7 @@
+import os
 import re
+import subprocess
+import sys
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -10,6 +13,26 @@ from django.utils import timezone
 
 from .forms import DonationForm, DonorProfileForm, RegisterForm, SearchForm
 from .models import Confirmation, Donation, DonorProfile, User, create_confirmation
+
+
+class SettingsSecurityTests(TestCase):
+    def test_import_without_debug_or_secret_key_fails_closed(self):
+        env = os.environ.copy()
+        env.pop('DEBUG', None)
+        env.pop('SECRET_KEY', None)
+        result = subprocess.run(
+            [sys.executable, '-c', 'import Bloodseream.settings'],
+            capture_output=True,
+            cwd=os.path.dirname(os.path.dirname(__file__)),
+            env=env,
+            text=True,
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            'Set the SECRET_KEY environment variable when DEBUG is off.',
+            result.stderr,
+        )
 
 
 class DonorFormsTests(TestCase):

@@ -31,6 +31,8 @@ Run the tests with `python manage.py test donors`.
 
 Every setting comes from environment variables. [.env.example](.env.example) lists them all. The required ones in production:
 
+Set `DEBUG=False` for the build command and every production command. The Docker image sets it for its build and runtime; Procfile hosts must set it for their build and runtime environments.
+
 | Variable | Example |
 |---|---|
 | `DEBUG` | `False` |
@@ -51,10 +53,10 @@ The image collects static files at build time. At start it runs migrations, then
 
 ### Option B: Procfile hosts (Heroku, Render native, Railway)
 
-- **Build command:** `pip install -r requirements.txt && python manage.py collectstatic --noinput`
-- **Start:** the `Procfile` runs `migrate` as the release step, then gunicorn on `$PORT`.
+- **Build command:** `DEBUG=False pip install -r requirements.txt && DEBUG=False python manage.py collectstatic --noinput`
+- **Start:** set `DEBUG=False` in the host environment; the `Procfile` runs `migrate` as the release step, then gunicorn on `$PORT`.
 
-After the first deploy, create an admin with `python manage.py createsuperuser`.
+After the first deploy, create an admin with `DEBUG=False python manage.py createsuperuser`.
 
 ### Production behaviour
 
