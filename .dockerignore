@@ -5,6 +5,7 @@
 .claude
 .taste-skill
 inspiration
+docs
 staticfiles
 db.sqlite3
 *.pyc

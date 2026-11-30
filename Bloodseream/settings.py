@@ -118,6 +118,9 @@ else:
         }
     }
 
+if not DEBUG and DATABASE_URL.scheme not in {'postgres', 'postgresql'} and not os.environ.get('SQLITE_PATH'):
+    raise RuntimeError('Set DATABASE_URL or SQLITE_PATH when DEBUG is off.')
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators

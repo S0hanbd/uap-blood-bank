@@ -34,6 +34,25 @@ class SettingsSecurityTests(TestCase):
             result.stderr,
         )
 
+    def test_import_without_database_configuration_fails_closed(self):
+        env = os.environ.copy()
+        env.update({'DEBUG': 'False', 'SECRET_KEY': 'test-secret-key'})
+        env.pop('DATABASE_URL', None)
+        env.pop('SQLITE_PATH', None)
+        result = subprocess.run(
+            [sys.executable, '-c', 'import Bloodseream.settings'],
+            capture_output=True,
+            cwd=os.path.dirname(os.path.dirname(__file__)),
+            env=env,
+            text=True,
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(
+            'Set DATABASE_URL or SQLITE_PATH when DEBUG is off.',
+            result.stderr,
+        )
+
 
 class DonorFormsTests(TestCase):
     def setUp(self):

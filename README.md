@@ -39,17 +39,17 @@ Set `DEBUG=False` for the build command and every production command. The Docker
 | `SECRET_KEY` | a long random string (`python -c "import secrets; print(secrets.token_urlsafe(50))"`) |
 | `ALLOWED_HOSTS` | `blood.example.com` |
 | `CSRF_TRUSTED_ORIGINS` | `https://blood.example.com` |
-| `DATABASE_URL` | `postgres://user:pass@host:5432/db` (recommended; without it, SQLite at `SQLITE_PATH`) |
+| `DATABASE_URL` or `SQLITE_PATH` | PostgreSQL URL or path to a persistent SQLite file; set one in production |
 | `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP credentials, so password reset works |
 
 ### Option A: Docker (any VPS, Fly.io, Railway, Render)
 
 ```bash
 docker build -t uap-blood-bank .
-docker run -p 8000:8000 --env-file .env uap-blood-bank
+docker run -p 8000:8000 --env-file .env -e SQLITE_PATH=/app/data/db.sqlite3 -v bloodbank-data:/app/data uap-blood-bank
 ```
 
-The image collects static files at build time. At start it runs migrations, then gunicorn. If you stay on SQLite, set `SQLITE_PATH=/app/data/db.sqlite3` and mount a volume at `/app/data`.
+The image collects static files at build time. At start it runs migrations, then gunicorn. The Docker command uses a persistent volume for SQLite; hosts with a temporary disk must use PostgreSQL.
 
 ### Option B: Procfile hosts (Heroku, Render native, Railway)
 

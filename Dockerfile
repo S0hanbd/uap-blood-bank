@@ -11,7 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 # collectstatic needs a key at build time only; the real one comes from the runtime environment.
-RUN DEBUG=False SECRET_KEY=build-only python manage.py collectstatic --noinput
+RUN DEBUG=False SECRET_KEY=build-only SQLITE_PATH=/tmp/build.sqlite3 python manage.py collectstatic --noinput
 
 RUN useradd --create-home app && mkdir -p /app/data && chown -R app /app
 USER app
