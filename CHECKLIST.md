@@ -325,12 +325,14 @@ In `templates/base.html`:
   - Checked: focused tests 2 OK; `python manage.py test donors` 46 OK; `python manage.py check` no issues; mobile audit reported 17 existing M-15 small-text/contrast findings only; `git diff --check` clean.
 - **Review:**
 
-### [ ] M-14 Rest meter and WhatsApp link speak clearly
+### [x] M-14 Rest meter and WhatsApp link speak clearly
 - `dashboard.html` around line 22, `.meter`: add `aria-valuetext`, set to `Ready to donate` when `donor.is_eligible`, otherwise `{{ donor.days_until_eligible }} days until you can donate`. (Messages are already `aria-live` and errors already `role="alert"`; leave them.)
 - `search.html` around line 55, the WhatsApp link opens a new tab: add `<span class="visually-hidden"> (opens WhatsApp)</span>` inside it.
 - Test: the dashboard for 20101003 (cooldown) contains `days until you can donate`; for 20101001 (eligible) it contains `aria-valuetext="Ready to donate"`.
 - **Done when:** the test passes.
 - **Worker notes:**
+  - Changed: `templates/donors/dashboard.html` (cooldown/ready `aria-valuetext`); `templates/donors/search.html` (visually hidden WhatsApp new-tab notice); `donors/tests.py` (three accessibility regressions).
+  - Checked: pre-fix all 3 targeted tests failed for the missing strings; after fix 3 OK; `python manage.py test donors` 49 OK; `python manage.py check` no issues; mobile audit has only 17 known M-15 findings (e.g. 13.4px small text and 2.81:1 contrast); `git diff --check` clean.
 - **Review:**
 
 ### [ ] M-15 Text size and contrast

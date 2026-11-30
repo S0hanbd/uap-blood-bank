@@ -20,7 +20,7 @@
                 <h2>{{ donor.days_until_eligible }} day{{ donor.days_until_eligible|pluralize }} until you can donate again</h2>
                 <p>You can donate again on {{ donor.next_eligible_date|date:'l, F j' }}.</p>
             {% endif %}
-            <div class="meter{% if donor.is_eligible %} is-full{% endif %}" role="progressbar" aria-label="90-day rest period" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ donor.cooldown_percent }}">
+            <div class="meter{% if donor.is_eligible %} is-full{% endif %}" role="progressbar" aria-label="90-day rest period" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ donor.cooldown_percent }}" aria-valuetext="{% if donor.is_eligible %}Ready to donate{% else %}{{ donor.days_until_eligible }} days until you can donate{% endif %}">
                 <span style="width: {{ donor.cooldown_percent }}%"></span>
             </div>
         </div>

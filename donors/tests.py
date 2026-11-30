@@ -537,6 +537,50 @@ def make_request(user, blood_group='A+', days=1, **extra):
     )
 
 
+class RestMeterAccessibilityTests(TestCase):
+    def setUp(self):
+        today = timezone.localdate()
+        self.cooldown_user = make_user('20101003')
+        self.cooldown_profile = make_profile(
+            self.cooldown_user,
+            'B+',
+            last_donation_date=today - timedelta(days=30),
+        )
+        self.eligible_user = make_user('20101001')
+        make_profile(
+            self.eligible_user,
+            'A+',
+            last_donation_date=today - timedelta(days=90),
+        )
+
+    def test_cooldown_meter_explains_days_until_donating(self):
+        self.client.force_login(self.cooldown_user)
+
+        response = self.client.get('/dashboard/')
+
+        self.assertContains(
+            response,
+            f'aria-valuetext="{self.cooldown_profile.days_until_eligible} days until you can donate"',
+        )
+
+    def test_eligible_meter_says_ready_to_donate(self):
+        self.client.force_login(self.eligible_user)
+
+        response = self.client.get('/dashboard/')
+
+        self.assertContains(response, 'aria-valuetext="Ready to donate"')
+
+    def test_whatsapp_link_announces_new_tab(self):
+        self.client.force_login(self.eligible_user)
+
+        response = self.client.get('/search/')
+
+        self.assertContains(
+            response,
+            'rel="noopener">WhatsApp<span class="visually-hidden"> (opens WhatsApp)</span></a>',
+        )
+
+
 class SpokenBloodGroupTests(TestCase):
     def test_all_blood_groups_have_spoken_names(self):
         for code, spoken_name in (
