@@ -69,10 +69,10 @@ p { text-wrap: pretty; }
     .button-ink:hover { background: #0F141C; box-shadow: var(--shadow-2); }
     .button-outline:hover { border-color: #CBD1DC; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); }
     .text-link:hover { text-decoration: underline; }
-    .form-field input:hover, .form-field select:hover, .form-field textarea:hover { border-color: #D3D8E2; }
+    .form-field :where(input, select, textarea):hover { border-color: #D3D8E2; }
     .group-picker label:hover .chip, .group-picker a.chip:hover { border-color: var(--red); color: var(--red-deep); }
-    .group-tile:not(.is-empty):hover { background: var(--red); color: #fff; transform: translateY(-3px); box-shadow: var(--shadow-red); }
-    .group-tile:not(.is-empty):hover span { color: #fff; }
+    .group-tile:where(:not(.is-empty)):hover { background: var(--red); color: #fff; transform: translateY(-3px); box-shadow: var(--shadow-red); }
+    .group-tile:where(:not(.is-empty)):hover span { color: #fff; }
     .donor-card:hover, .request-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
     .footer-links a:hover { color: var(--red-deep); }
 }
