@@ -893,8 +893,8 @@ class DonorViewsTests(TestCase):
             [self.owner_profile.pk],
         )
 
-    def test_search_query_matches_name_uap_id_department_and_area(self):
-        for query in ('Alice', '300001', 'science', 'dhanmondi'):
+    def test_search_query_matches_name_department_and_area(self):
+        for query in ('Alice', 'science', 'dhanmondi'):
             with self.subTest(query=query):
                 response = self.client.get('/search/', {'q': query})
 
@@ -902,6 +902,16 @@ class DonorViewsTests(TestCase):
                     [profile.pk for profile in response.context['page_obj'].object_list],
                     [self.owner_profile.pk],
                 )
+
+    def test_search_does_not_match_uap_id_for_visitors_or_members(self):
+        for user in (None, self.other):
+            if user is not None:
+                self.client.force_login(user)
+
+            with self.subTest(user=user):
+                response = self.client.get('/search/', {'q': '300001'})
+
+                self.assertEqual(list(response.context['page_obj'].object_list), [])
 
     def test_search_orders_eligible_donors_first_and_oldest_date_first(self):
         today = timezone.localdate()

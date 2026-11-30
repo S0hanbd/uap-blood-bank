@@ -79,7 +79,6 @@ def search(request):
         if query:
             donors = donors.filter(
                 Q(user__full_name__icontains=query)
-                | Q(user__uap_id__icontains=query)
                 | Q(department__icontains=query)
                 | Q(area__icontains=query)
             )

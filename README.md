@@ -2,7 +2,7 @@
 
 A blood donor directory for the University of Asia Pacific community, built with Django.
 
-- **Find donors** by blood group, area, name, UAP ID or department. Donors who can give today come first. Turn on "Include every compatible blood group" to see everyone who can help a patient.
+- **Find donors** by blood group, area, name or department. Donors who can give today come first. Turn on "Include every compatible blood group" to see everyone who can help a patient.
 - **Blood requests**: post an urgent need (group, bags, hospital, date, contact). Members see it at once, and donors whose blood can help see it on their profile page. Requests close when marked fulfilled or cancelled, or when their date passes.
 - **Donor profile**: a 90-day rest countdown, donation history, hide or show in search, and delete account.
 - **Contact**: signed-in members get Call and WhatsApp buttons. Visitors who aren't signed in never see phone numbers.

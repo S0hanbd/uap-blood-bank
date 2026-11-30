@@ -96,7 +96,7 @@ class SearchForm(forms.Form):
     )
     q = forms.CharField(
         required=False,
-        label='Name, UAP ID or department',
+        label='Name, department or area',
         widget=forms.SearchInput(attrs={'placeholder': 'e.g. CSE or Rahim', 'enterkeyhint': 'search'}),
     )
     compatible = forms.BooleanField(
