@@ -299,11 +299,13 @@ In `templates/base.html`:
   - Note: Push is blocked because `git pull --rebase` failed: `error: cannot pull with rebase: You have unstaged changes.` and `error: Please commit or stash them.` The unrelated `.idea/vcs.xml` change is untouched.
 - **Review:** 2026-11-30 accepted. At 390: results-head 264, first donor 324, filters 1826. The push block was the local `.idea/vcs.xml` change: AGENTS.md now says to pull with `--autostash`. Note for all tasks: commits M-01..M-12 mostly carry `Co-authored-by: Junie`, which AGENTS.md section 6 forbids. Do not add it again, and do not rewrite pushed history.
 
-### [ ] M-17 Visible focus and error borders on text fields
+### [x] M-17 Visible focus and error borders on text fields
 - Found in review. In `static/css/site.css`, the base rule `.form-field input:not([type="radio"]):not([type="checkbox"])` is more specific than `.form-field input:focus`, `.form-field [aria-invalid="true"]` and `.has-error input`. So text inputs never get the red focus border or the red error border. With `outline: none`, focus shows only a very pale ring (WCAG 2.4.7). This was there before this checklist.
 - Fix: in that base selector only, write `.form-field input:where(:not([type="radio"]):not([type="checkbox"]))`. Change nothing else.
 - **Done when:** in a browser, the focused search field on `/search/` has computed `border-color` `rgb(217, 45, 63)`, and so does the UAP ID field after submitting an empty `/register/`. Radios and checkboxes look unchanged. Paste the two values.
 - **Worker notes:**
+  - Changed: `static/css/site.css` (wrapped the text-input type exclusions in `:where()` to lower the base selector specificity).
+  - Checked: pre-fix both borders were transparent; after fix both are `rgb(217, 45, 63)`. Radio stayed 56×44px/absolute/opacity 0; checkbox stayed 20×20px with red accent. `python manage.py test donors` 44 OK; `python manage.py check` no issues; mobile audit reported 17 known M-15 small-text/contrast findings; `git diff --check` clean.
 - **Review:**
 
 ## E. Screen readers and readability
