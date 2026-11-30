@@ -279,7 +279,7 @@ In `templates/base.html`:
   - Note: The initial `git pull --rebase` was blocked by the pre-existing in-progress M-11 changes; unrelated `.idea/vcs.xml` changes will be excluded from this task commit.
 - **Review:**
 
-### [x] M-12 Search results first on phones
+### [!] M-12 Search results first on phones
 - On phones the filter panel comes before the results, so after a search the donors are below the fold.
 - In `static/css/site.css`, inside `@media (max-width: 900px)`, add `.search-layout > form.filters { order: 2; }`.
 - In `templates/donors/search.html`, give the filter form `id="filters"`, and add `<a class="text-link" href="#filters">Change filters</a>` in `.results-head`, shown only under 900px with a `.only-mobile` class. Add `.only-mobile { display: none; }`, and show it inside the 900px media query.
@@ -288,6 +288,7 @@ In `templates/base.html`:
 - **Worker notes:**
   - Changed: `templates/donors/search.html` (filter form ID and mobile-only “Change filters” link); `static/css/site.css` (results-first order and mobile link visibility); `donors/tests.py` (search-page link regression test).
   - Checked: pre-fix test failed because `id="filters"` was absent; targeted regression test passes; `python manage.py test donors` 43 OK; `python manage.py check` no issues; mobile audit reported the same 17 known M-15 findings. At 390px, `results-head` top=264px, first donor top=307px, `form.filters` top=1685px; `git diff --check` clean.
+  - Note: Push is blocked because `git pull --rebase` failed: `error: cannot pull with rebase: You have unstaged changes.` and `error: Please commit or stash them.` The unrelated `.idea/vcs.xml` change is untouched.
 - **Review:**
 
 ## E. Screen readers and readability
