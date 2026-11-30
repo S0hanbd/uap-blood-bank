@@ -263,7 +263,7 @@ In `templates/base.html`:
   - Checked: `python manage.py test donors` 41 OK; `python manage.py check` no issues; fresh-server mobile audit found no M-10-related failures and 17 known M-15 text-size/contrast findings.
 - **Review:** 2026-11-30 accepted. Read the diff against the attribute list; the render test passes.
 
-### [r] M-11 Error messages linked to their fields
+### [x] M-11 Error messages linked to their fields
 - Django 6.1 already adds `aria-invalid="true"` and `aria-describedby="<id>_helptext <id>_error"` to fields (see `django/forms/boundfield.py`, around line 312). The templates never render elements with those ids, so screen readers find nothing.
 - Create `templates/_field.html`:
   ```django
@@ -283,6 +283,8 @@ In `templates/base.html`:
   - Changed: `templates/_field.html` (shared field rendering with help and error IDs); registration, login, dashboard, request and password-reset templates (shared include, radio error target, form-level alert); `donors/tests.py` (empty registration error-link regression test).
   - Checked: `python manage.py test donors` 42 OK; `python manage.py check` no issues; authenticated mobile audit reported 17 known M-15 text-size/contrast findings and no new M-11 findings.
   - Note: The initial `git pull --rebase` was blocked by the pre-existing in-progress M-11 changes; unrelated `.idea/vcs.xml` changes will be excluded from this task commit.
+  - Changed: all seven form-level error alert conditions in the six listed templates; added a wrong-password login regression test.
+  - Checked: regression failed before the template fix at `donors/tests.py:110`, then passed; `python manage.py test donors` 44 OK; `python manage.py check` no issues; mobile audit reports only 17 existing M-15 small-text/contrast findings and no target errors; `git diff --check` clean.
 - **Review:** 2026-11-30 reopened. A wrong password on /login/ shows "Fix the fields marked below." although no field is marked. This comes from my task text. In all 7 places use `{% if form.errors and not form.non_field_errors %}` (with each template's form variable). Add a test: POST /login/ with a wrong password, the line is absent and the "Please enter a correct" message is present. Keep the empty-register test passing.
 
 ### [v] M-12 Search results first on phones

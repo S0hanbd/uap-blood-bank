@@ -100,6 +100,15 @@ class DonorFormsTests(TestCase):
             self.assertIn(f'id="{error_id}"', html)
         self.assertContains(response, 'Fix the fields marked below.')
 
+    def test_wrong_login_password_does_not_show_field_error_summary(self):
+        response = self.client.post(reverse('login'), {
+            'username': self.user.uap_id,
+            'password': 'wrong-password',
+        })
+
+        self.assertContains(response, 'Please enter a correct')
+        self.assertNotContains(response, 'Fix the fields marked below.')
+
     def test_registration_accepts_string_uap_id(self):
         form = RegisterForm(data={
             'uap_id': 'UAP-2025-A1',

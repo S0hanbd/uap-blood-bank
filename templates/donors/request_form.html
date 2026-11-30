@@ -10,7 +10,7 @@
     </div>
     <form class="panel panel-pad stacked-form" method="post" novalidate>
         {% csrf_token %}
-        {% if form.errors %}<p class="form-errors" role="alert">Fix the fields marked below.</p>{% endif %}
+        {% if form.errors and not form.non_field_errors %}<p class="form-errors" role="alert">Fix the fields marked below.</p>{% endif %}
         {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
         <fieldset class="group-picker{% if form.blood_group.errors %} has-error{% endif %}">
             <legend>{{ form.blood_group.label }}</legend>
