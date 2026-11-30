@@ -236,7 +236,7 @@ In `templates/base.html`:
 
 ## D. Forms
 
-### [ ] M-10 Right keyboard and autofill
+### [x] M-10 Right keyboard and autofill
 - In `donors/forms.py`, add only what Django doesn't already render. Django already gives `type="email"`, `new-password`, `username`, `current-password` and `type="search"`; don't repeat them.
   - `RegisterForm.__init__`:
     - `uap_id`: `autocomplete="username"`, `autocapitalize="none"`, `spellcheck="false"`;
@@ -253,6 +253,8 @@ In `templates/base.html`:
 - Test: render `/register/` and `/requests/new/` (logged in) and assert each attribute above is present.
 - **Done when:** the test passes.
 - **Worker notes:**
+  - Changed: `donors/forms.py` (keyboard and autofill attributes on registration, request, donation and search widgets); `donors/tests.py` (rendered attribute regression test).
+  - Checked: `python manage.py test donors` 41 OK; `python manage.py check` no issues; fresh-server mobile audit found no M-10-related failures and 17 known M-15 text-size/contrast findings.
 - **Review:**
 
 ### [ ] M-11 Error messages linked to their fields

@@ -10,6 +10,20 @@ from .models import BloodRequest, DonorProfile, Donation, User
 class RegisterForm(UserCreationForm):
     username = None
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['uap_id'].widget.attrs.update({
+            'autocomplete': 'username',
+            'autocapitalize': 'none',
+            'spellcheck': 'false',
+        })
+        self.fields['full_name'].widget.attrs.update({'autocomplete': 'name'})
+        self.fields['phone'].widget.input_type = 'tel'
+        self.fields['phone'].widget.attrs.update({
+            'autocomplete': 'tel',
+            'inputmode': 'tel',
+        })
+
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ('uap_id', 'full_name', 'email', 'phone')
@@ -29,7 +43,10 @@ class DonationForm(forms.ModelForm):
     class Meta:
         model = Donation
         fields = ('date', 'location')
-        widgets = {'date': forms.DateInput(attrs={'type': 'date'})}
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date'}),
+            'location': forms.TextInput(attrs={'autocapitalize': 'words'}),
+        }
 
     def clean_date(self):
         donation_date = self.cleaned_data['date']
@@ -60,7 +77,7 @@ class SearchForm(forms.Form):
     q = forms.CharField(
         required=False,
         label='Name, UAP ID or department',
-        widget=forms.TextInput(attrs={'placeholder': 'e.g. CSE or Rahim', 'type': 'search'}),
+        widget=forms.SearchInput(attrs={'placeholder': 'e.g. CSE or Rahim', 'enterkeyhint': 'search'}),
     )
     compatible = forms.BooleanField(
         required=False,
@@ -76,7 +93,16 @@ class BloodRequestForm(forms.ModelForm):
         widgets = {
             'blood_group': forms.RadioSelect,
             'needed_by': forms.DateInput(attrs={'type': 'date'}),
-            'hospital': forms.TextInput(attrs={'placeholder': 'e.g. Dhaka Medical College Hospital'}),
+            'contact_phone': forms.TextInput(attrs={
+                'type': 'tel',
+                'autocomplete': 'tel',
+                'inputmode': 'tel',
+            }),
+            'units': forms.NumberInput(attrs={'inputmode': 'numeric'}),
+            'hospital': forms.TextInput(attrs={
+                'placeholder': 'e.g. Dhaka Medical College Hospital',
+                'autocapitalize': 'words',
+            }),
             'note': forms.Textarea(attrs={
                 'rows': 3,
                 'placeholder': 'Patient condition, ward or bed number, best time to call',

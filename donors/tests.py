@@ -44,6 +44,39 @@ class DonorFormsTests(TestCase):
         )
         self.assertTrue(form.is_valid(), form.errors)
 
+    def test_form_inputs_render_keyboard_and_autofill_attributes(self):
+        def input_markup(html, field_id):
+            return next(
+                fragment.split('>', 1)[0]
+                for fragment in html.split('<input ')[1:]
+                if f'id="{field_id}"' in fragment
+            )
+
+        register_html = self.client.get('/register/').content.decode()
+        for field_id, attributes in {
+            'id_uap_id': ('autocomplete="username"', 'autocapitalize="none"', 'spellcheck="false"'),
+            'id_full_name': ('autocomplete="name"',),
+            'id_phone': ('type="tel"', 'autocomplete="tel"', 'inputmode="tel"'),
+        }.items():
+            rendered = input_markup(register_html, field_id)
+            for attribute in attributes:
+                self.assertIn(attribute, rendered)
+
+        self.client.force_login(self.user)
+        request_html = self.client.get('/requests/new/').content.decode()
+        for attribute in ('type="tel"', 'autocomplete="tel"', 'inputmode="tel"'):
+            self.assertIn(attribute, input_markup(request_html, 'id_contact_phone'))
+        self.assertIn('inputmode="numeric"', input_markup(request_html, 'id_units'))
+        hospital = input_markup(request_html, 'id_hospital')
+        self.assertIn('autocapitalize="words"', hospital)
+        self.assertIn('placeholder="e.g. Dhaka Medical College Hospital"', hospital)
+
+        dashboard_html = self.client.get('/dashboard/').content.decode()
+        self.assertIn('autocapitalize="words"', input_markup(dashboard_html, 'id_location'))
+
+        search_html = self.client.get('/search/').content.decode()
+        self.assertIn('enterkeyhint="search"', input_markup(search_html, 'id_q'))
+
     def test_registration_accepts_string_uap_id(self):
         form = RegisterForm(data={
             'uap_id': 'UAP-2025-A1',
