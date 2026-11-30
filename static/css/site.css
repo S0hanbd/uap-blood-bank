@@ -321,8 +321,9 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
     .donor-card { grid-template-columns: auto minmax(0, 1fr); }
     .donor-actions { display: grid; grid-template-columns: 1fr 1fr; grid-column: 1 / -1; }
     .donor-actions > :first-child { grid-column: 1 / -1; }
+    .donor-actions .button { padding-inline: 0.35rem; }
     .donor-actions form, .donor-actions .button, .request-actions form, .request-actions .button { width: 100%; }
-    .request-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .request-actions { display: grid; grid-template-columns: 1fr; }
     .donor-foot { grid-column: 1 / -1; }
     .dash-status { grid-template-columns: auto minmax(0, 1fr); }
     .dash-status > .button, .dash-status > form { grid-column: 1 / -1; }
