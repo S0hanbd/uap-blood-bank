@@ -350,12 +350,15 @@ In `templates/base.html`:
 
 ## F. Finish
 
-### [ ] M-16 Final sweep 📷
+### [x] M-16 Final sweep 📷
 - `python manage.py seed_demo`, then run `node scripts/mobile_check.mjs --login 20101003:demo-pass-482!` and again with `--login 20101001:demo-pass-482! --widths 844x390`.
 - Save `--shot @320 --out docs/mobile-screens` (the home page) next to the 📷 shots from M-04 and M-06.
 - In your notes: the final script output (it should be "OK: no problems found", or each remaining `FAIL` with a reason), the test count, and the status of every task.
 - **Done when:** every task above is `[x]`, or `[!]` with a note.
 - **Worker notes:**
+  - Changed: `docs/mobile-screens/home-320.png` (final 320px home screenshot).
+  - Checked: `seed_demo` on isolated `~\m07-mobile.sqlite3`; audits for 20101003 at 320/390/768 and 20101001 at 844×390 both printed `OK: no problems found`; screenshot audit also OK. Final `python manage.py test donors`: 49 OK; `python manage.py check`: no issues.
+  - Status: M-01–M-05 `[v]`; M-06–M-08 `[x]`; M-09–M-10 `[v]`; M-11 `[x]`; M-12 `[v]`; M-13–M-17 `[x]`.
 - **Review:**
 
 ---
