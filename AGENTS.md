@@ -76,13 +76,13 @@ For test content, run `python manage.py seed_demo` (after task M-01 exists). Eve
 
 The repository is `https://github.com/S0hanbd/uap-blood-bank` (public). The reviewer reads your work from GitHub, so **every task ends with a push**.
 
-1. **Before starting a task:** `git pull --rebase`, so you have the reviewer's latest Review lines.
+1. **Before starting a task:** `git pull --rebase --autostash`, so you have the reviewer's latest Review lines. Leave local changes you did not make (such as `.idea/`) uncommitted: when there are any, add your files by name instead of `git add -A`.
 2. **After a task is `[x]` or `[!]`:** commit the code **and** `CHECKLIST.md` together, then push:
    ```bash
    git add -A
    git status --short          # check: no db.sqlite3, .env, .venv/, browser profiles or stray screenshots
    git commit -m "M-03: No sideways scrolling at 320 px"
-   git pull --rebase && git push
+   git pull --rebase --autostash && git push
    ```
    - The subject line is `<task id>: <task title>`. For a blocked task, add `(blocked)` at the end. You may add a short body saying what changed.
    - **Commit as the repository owner.** Use the git identity already configured on this machine. Never change `user.name` or `user.email`, and **never add `Co-authored-by`, "Generated with", or any AI or agent name** to commit messages.

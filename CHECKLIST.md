@@ -37,7 +37,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 
 ## A. Tools (do these first)
 
-### [x] M-01 Demo data command
+### [v] M-01 Demo data command
 - Create `donors/management/__init__.py`, `donors/management/commands/__init__.py` and `donors/management/commands/seed_demo.py` (a `BaseCommand`).
 - It must **refuse to run when `settings.DEBUG` is False**, by raising `CommandError('Refusing to add demo data with DEBUG=False.')`.
 - It must be safe to run twice. Use `get_or_create` / `update_or_create`, and only create requests if none exist.
@@ -71,9 +71,9 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Checked: seed tests 3 OK; `python manage.py test donors` 38 OK; `python manage.py check` no issues; `python manage.py seed_demo` printed the demo login.
   - Note: The initial checklist view showed a stale baseline-audit M-01; I ran `collectstatic` and overwrote the existing 404 previews in `baseline-screens` before switching to the current M-01. No later task was started.
   - Note: The first focused run showed `SeedDemoTests.test_seed_demo_is_repeatable_and_creates_expected_data` expected 5 donations at `donors/tests.py:558`, but the data specifies 6; corrected the test expectation and reran successfully.
-- **Review:**
+- **Review:** 2026-11-30 accepted. Ran seed_demo twice on a fresh database (11 users, 3 requests, 6 donations); DEBUG=False raises CommandError; data matches the table; tests pass.
 
-### [x] M-02 Text-only mobile check script
+### [v] M-02 Text-only mobile check script
 - Create `scripts/mobile_check.mjs`.
   - Node 22+ with **no npm dependencies**.
   - Start headless Chrome or Edge (try `$CHROME`, then the standard Windows, macOS and Linux install paths) with `--headless=new --remote-debugging-port=0` and a temporary `--user-data-dir`.
@@ -139,19 +139,19 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
     - FAIL target: button.button "Confirm donor" height 42px (needs 44px)  [@320,390,768; /search/?blood_group=B%2B&compatible=on]
     - 30 problem(s).
   - Note: The default local server at port 8000 has four unrelated users and no 20101003 demo user; used the isolated seeded database on port 8003 without modifying `db.sqlite3`.
-- **Review:**
+- **Review:** 2026-11-30 accepted. Read the script; it ran at all widths with both logins; `--shot` writes a PNG; a Git Bash rewritten path exits 2.
 
 ## B. Layout and touch
 
-### [x] M-03 No sideways scrolling at 320 px
+### [v] M-03 No sideways scrolling at 320 px
 - In `static/css/site.css`, add `overflow-wrap: anywhere;` to `.request-card h3`, `.request-card dd`, `.request-note`, `.donor-card h3`, `.facts dd`, `.history li` and `.prose`.
 - **Done when:** the script shows no `overflow:` lines at 320, including `/requests/` with the long hospital name from M-01.
 - **Worker notes:**
   - Changed: `static/css/site.css` (`overflow-wrap: anywhere` on the seven requested content selectors).
   - Checked: `python manage.py test donors` 38 OK; `python manage.py check` no issues; `node scripts/mobile_check.mjs --base http://127.0.0.1:8003 --widths 320 --login 20101003:demo-pass-482!` reported no `overflow:` failures including `/requests/` with the long hospital name. The 30 remaining findings match the known baseline categories; no new failures.
-- **Review:**
+- **Review:** 2026-11-30 accepted. No `overflow:` lines at 320.
 
-### [!] M-04 Notched phones and landscape 📷
+### [v] M-04 Notched phones and landscape 📷
 - In `templates/base.html` **and** `templates/500.html`, set the viewport meta to `width=device-width, initial-scale=1, viewport-fit=cover`. Never add `maximum-scale` or `user-scalable`.
 - In `static/css/site.css`:
   - `body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }`
@@ -162,9 +162,9 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Changed: `templates/base.html` and `templates/500.html` (`viewport-fit=cover`); `static/css/site.css` (safe-area padding and short-landscape header/menu rules); `docs/mobile-screens/dashboard-844x390.png`.
   - Checked: `python manage.py test donors` 38 OK; `python manage.py check` no issues; screenshot at dashboard/@844x390 shows content below header. Landscape audit at 844x390,667x375 found the 30 known baseline findings plus one extra `a.button "Become a donor"` 42px target at 844x390.
   - QUESTION: Is the 42px CTA found at 844x390 acceptable to treat as an existing `.button-small` issue for M-05 to resolve, rather than adding an M-04-specific fix? Recommend treating it as pending M-05, then checking M-04 again after the 44px minimum is applied.
-- **Review:**
+- **Review:** 2026-11-30 accepted. Answer: yes, M-05 owned that 42px button, and 844x390 and 667x375 now show no `target:` lines. Meta tags and CSS match. A fresh screenshot shows content right under the header (the wrapped nav links in it are M-08).
 
-### [x] M-05 Touch targets at least 44 px
+### [v] M-05 Touch targets at least 44 px
 - In `static/css/site.css`:
   - `.footer-links a` `min-height: 44px` (now 36px);
   - `.brand` `min-height: 44px` (now 38px);
@@ -175,9 +175,9 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
 - **Worker notes:**
   - Changed: `static/css/site.css` (`.brand`, `.button-small`, `.footer-links a` min-height 44px); the three password-reset templates (`Back to log in` class); `donors/tests.py` (rendered-link regression test).
   - Checked: `python manage.py test donors` 39 OK; `python manage.py check` no issues; authenticated mobile audit on a fresh isolated database at widths 320,390,768,844x390,667x375 showed no `target:` lines. The 18 remaining small-text, contrast and heading findings are existing baseline categories.
-- **Review:**
+- **Review:** 2026-11-30 accepted. No `target:` lines at 320, 390, 768, 844x390, 667x375.
 
-### [!] M-06 Card buttons on small phones 📷
+### [r] M-06 Card buttons on small phones 📷
 - Inside `@media (max-width: 767px)` in `static/css/site.css`:
   - `.donor-actions { display: grid; grid-template-columns: 1fr 1fr; }`
   - `.donor-actions > :first-child { grid-column: 1 / -1; }` (Call gets the full width)
@@ -189,9 +189,9 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Changed: `static/css/site.css` (mobile donor and request actions use two-column grids; Call spans the first row; action controls fill their cells); `docs/mobile-screens/search-blood_group-B-2B-compatible-on-320.png`.
   - Checked: `python manage.py test donors` 39 OK; `python manage.py check` no issues; 320px authenticated mobile audit has no `target:` lines. Screenshot shows the search filters at the top; donor cards are below the fold.
   - QUESTION: The first-screen screenshot cannot show card actions until M-12 moves results before filters. Option A: accept the CSS and audit now, then verify the screenshot after M-12. Option B: move results before filters in M-06, duplicating M-12’s scope. Recommend A.
-- **Review:**
+- **Review:** 2026-11-30 reopened. Answer: A, and I checked it now that M-12 is in. Two failures at 320. (1) /search/: "Confirm donor" wraps to two lines (needs 140px, column is 120px). Add `.donor-actions .button { padding-inline: 0.35rem; }` inside the 767px query (I measured one line, 120x44). (2) /requests/ and /dashboard/: a single "Call ..." button gets half the row and wraps, and "Cancel request" wraps. This is a mistake in my task text: change `.request-actions` in that query to `grid-template-columns: 1fr;` so every button is full width. Done when: at 320 every button in `.donor-actions` and `.request-actions` is one line (check as 20101003 and as 20101002, who owns a request). Retake the 320 screenshot.
 
-### [x] M-07 Hover effects only on devices that hover
+### [r] M-07 Hover effects only on devices that hover
 - On phones, a tap triggers `:hover`, and the lift stays stuck. In `static/css/site.css`, move every `:hover` rule into one block, `@media (hover: hover) and (pointer: fine) { … }`, placed before the motion section. These rules:
   - `a:hover`, `.desktop-nav … :hover`, `.mobile-menu nav a:hover`;
   - `.button:hover`, `.button-ink:hover`, `.button-outline:hover`;
@@ -208,11 +208,11 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Checked: `python manage.py test donors` 39 OK; `python manage.py check` no issues; `git diff --check` clean; `:hover` rules at lines 271-284 inside the block at 270-285; `:active` rules remain outside. Mobile audit on port 8003 reported 18 existing baseline findings and no new M-07 findings.
   - Note: The audit still reports the 21px “Back to log in” target from the M-02 baseline, despite M-05 notes saying targets were clear; all three reset templates currently use `class="text-link"`.
   - Note: Verified the existing Git author is the configured repository owner; configuration is unchanged and will be used for task commits.
-- **Review:**
+- **Review:** 2026-11-30 reopened. Moving the hover rules to the end of the file lets them beat later state rules of equal specificity. On desktop: the selected blood-group chip turns dark red text on red when hovered (/search/, /requests/); `.button:active` and `.group-tile:active` lose to hover; a focused select or textarea loses its red border. Fix: move the whole `@media (hover: hover) and (pointer: fine)` block up to just before `/* Header */` (this replaces "before the motion section"). Also use `.group-tile:not(.is-empty):hover` and `.group-tile:not(.is-empty):hover span`, so empty tiles do not change on hover. Done when: grep still lists `:hover` only inside the block, and a hovered selected chip keeps white text.
 
 ## C. Navigation and structure
 
-### [x] M-08 Mobile menu
+### [r] M-08 Mobile menu
 In `templates/base.html`:
 - Remove `aria-label="Open menu"` from `<summary>`. It hides the visible word "Menu" from voice-control users (WCAG 2.5.3).
 - Add `aria-current="page"` to the mobile menu links, using the same `url_name` tests as the desktop nav (it's inside the same `{% with %}` block).
@@ -223,20 +223,20 @@ In `templates/base.html`:
   - Changed: `templates/base.html` (mobile current-page links, removed summary `aria-label`, added “How to use” in both navs); `donors/tests.py` (navigation regression test).
   - Checked: focused test passed; full `python manage.py test donors` 40 OK; `python manage.py check` no issues; mobile audit on port 8003 reported the same 18 baseline findings with no new M-08 findings.
   - Note: The pre-fix test failed at `donors/tests.py:278` because the mobile “Find donors” link lacked `aria-current="page"`; it passes after the template update.
-- **Review:**
+- **Review:** 2026-11-30 reopened. The menu items are right, but the extra "How to use" link makes the desktop nav wrap onto two lines from 768px to 900px, signed in or out (links are 67px tall; one line from 920px). Fix: move `.desktop-nav { display: none; }` and `.mobile-menu { display: block; }` from the 767px query into a new `@media (max-width: 919px)` block. Done when: at 768, 844 and 900 the Menu button shows; at 920 every desktop nav link is 44px tall.
 
-### [x] M-09 Heading order on the requests page
+### [v] M-09 Heading order on the requests page
 - `/requests/` jumps from h1 to h3: the card titles are h3 in `_request_card.html` and the page has no h2. In `templates/donors/request_list.html`, add `<h2 class="visually-hidden">Open requests</h2>` right before `<ul class="request-list">`.
 - **Done when:** the script shows no `headings:` lines.
 - **Worker notes:**
   - Changed: `templates/donors/request_list.html` (visually hidden “Open requests” h2 before the request list); `donors/tests.py` (heading regression assertion).
   - Checked: pre-fix test failed at `donors/tests.py:519` because the h2 was absent; focused test passed after the fix; full `python manage.py test donors` 40 OK; `python manage.py check` no issues; mobile audit on fresh port 8011 had no `headings:` lines and 17 remaining M-15 small-text/contrast findings; `git diff --check` clean.
   - Note: The first audit port (8004) served a stale template; port 8011 was started fresh with the isolated demo database, without touching `db.sqlite3`.
-- **Review:**
+- **Review:** 2026-11-30 accepted. No `headings:` lines; test asserts the h2.
 
 ## D. Forms
 
-### [x] M-10 Right keyboard and autofill
+### [v] M-10 Right keyboard and autofill
 - In `donors/forms.py`, add only what Django doesn't already render. Django already gives `type="email"`, `new-password`, `username`, `current-password` and `type="search"`; don't repeat them.
   - `RegisterForm.__init__`:
     - `uap_id`: `autocomplete="username"`, `autocapitalize="none"`, `spellcheck="false"`;
@@ -255,9 +255,9 @@ In `templates/base.html`:
 - **Worker notes:**
   - Changed: `donors/forms.py` (keyboard and autofill attributes on registration, request, donation and search widgets); `donors/tests.py` (rendered attribute regression test).
   - Checked: `python manage.py test donors` 41 OK; `python manage.py check` no issues; fresh-server mobile audit found no M-10-related failures and 17 known M-15 text-size/contrast findings.
-- **Review:**
+- **Review:** 2026-11-30 accepted. Read the diff against the attribute list; the render test passes.
 
-### [x] M-11 Error messages linked to their fields
+### [r] M-11 Error messages linked to their fields
 - Django 6.1 already adds `aria-invalid="true"` and `aria-describedby="<id>_helptext <id>_error"` to fields (see `django/forms/boundfield.py`, around line 312). The templates never render elements with those ids, so screen readers find nothing.
 - Create `templates/_field.html`:
   ```django
@@ -277,9 +277,9 @@ In `templates/base.html`:
   - Changed: `templates/_field.html` (shared field rendering with help and error IDs); registration, login, dashboard, request and password-reset templates (shared include, radio error target, form-level alert); `donors/tests.py` (empty registration error-link regression test).
   - Checked: `python manage.py test donors` 42 OK; `python manage.py check` no issues; authenticated mobile audit reported 17 known M-15 text-size/contrast findings and no new M-11 findings.
   - Note: The initial `git pull --rebase` was blocked by the pre-existing in-progress M-11 changes; unrelated `.idea/vcs.xml` changes will be excluded from this task commit.
-- **Review:**
+- **Review:** 2026-11-30 reopened. A wrong password on /login/ shows "Fix the fields marked below." although no field is marked. This comes from my task text. In all 7 places use `{% if form.errors and not form.non_field_errors %}` (with each template's form variable). Add a test: POST /login/ with a wrong password, the line is absent and the "Please enter a correct" message is present. Keep the empty-register test passing.
 
-### [!] M-12 Search results first on phones
+### [v] M-12 Search results first on phones
 - On phones the filter panel comes before the results, so after a search the donors are below the fold.
 - In `static/css/site.css`, inside `@media (max-width: 900px)`, add `.search-layout > form.filters { order: 2; }`.
 - In `templates/donors/search.html`, give the filter form `id="filters"`, and add `<a class="text-link" href="#filters">Change filters</a>` in `.results-head`, shown only under 900px with a `.only-mobile` class. Add `.only-mobile { display: none; }`, and show it inside the 900px media query.
@@ -289,6 +289,13 @@ In `templates/base.html`:
   - Changed: `templates/donors/search.html` (filter form ID and mobile-only “Change filters” link); `static/css/site.css` (results-first order and mobile link visibility); `donors/tests.py` (search-page link regression test).
   - Checked: pre-fix test failed because `id="filters"` was absent; targeted regression test passes; `python manage.py test donors` 43 OK; `python manage.py check` no issues; mobile audit reported the same 17 known M-15 findings. At 390px, `results-head` top=264px, first donor top=307px, `form.filters` top=1685px; `git diff --check` clean.
   - Note: Push is blocked because `git pull --rebase` failed: `error: cannot pull with rebase: You have unstaged changes.` and `error: Please commit or stash them.` The unrelated `.idea/vcs.xml` change is untouched.
+- **Review:** 2026-11-30 accepted. At 390: results-head 264, first donor 324, filters 1826. The push block was the local `.idea/vcs.xml` change: AGENTS.md now says to pull with `--autostash`. Note for all tasks: commits M-01..M-12 mostly carry `Co-authored-by: Junie`, which AGENTS.md section 6 forbids. Do not add it again, and do not rewrite pushed history.
+
+### [ ] M-17 Visible focus and error borders on text fields
+- Found in review. In `static/css/site.css`, the base rule `.form-field input:not([type="radio"]):not([type="checkbox"])` is more specific than `.form-field input:focus`, `.form-field [aria-invalid="true"]` and `.has-error input`. So text inputs never get the red focus border or the red error border. With `outline: none`, focus shows only a very pale ring (WCAG 2.4.7). This was there before this checklist.
+- Fix: in that base selector only, write `.form-field input:where(:not([type="radio"]):not([type="checkbox"]))`. Change nothing else.
+- **Done when:** in a browser, the focused search field on `/search/` has computed `border-color` `rgb(217, 45, 63)`, and so does the UAP ID field after submitting an empty `/register/`. Radios and checkboxes look unchanged. Paste the two values.
+- **Worker notes:**
 - **Review:**
 
 ## E. Screen readers and readability
