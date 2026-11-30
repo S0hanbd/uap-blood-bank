@@ -46,7 +46,7 @@
             <ul class="donor-list">
                 {% for donor in page_obj %}
                     <li class="panel donor-card">
-                        <span class="blood-type" aria-label="Blood group {{ donor.blood_group|spoken }}">{{ donor.blood_group }}</span>
+                        <span class="blood-type" role="img" aria-label="Blood group {{ donor.blood_group|spoken }}">{{ donor.blood_group }}</span>
                         <div>
                             <h3>{{ donor.user.full_name }}</h3>
                             <p class="donor-meta">{{ donor.department }}, batch {{ donor.batch_name }}</p>

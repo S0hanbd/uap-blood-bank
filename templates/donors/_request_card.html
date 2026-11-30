@@ -1,6 +1,6 @@
 {% load blood %}
 <li class="panel request-card{% if not blood_request.is_active %} is-closed{% endif %}">
-    <span class="blood-type" aria-label="Blood group {{ blood_request.blood_group|spoken }}">{{ blood_request.blood_group }}</span>
+    <span class="blood-type" role="img" aria-label="Blood group {{ blood_request.blood_group|spoken }}">{{ blood_request.blood_group }}</span>
     <div>
         <h3>{{ blood_request.units }} bag{{ blood_request.units|pluralize }} at {{ blood_request.hospital }}</h3>
         {% if blood_request.is_urgent %}

@@ -316,7 +316,7 @@ In `templates/base.html`:
 
 ## E. Screen readers and readability
 
-### [r] M-13 Blood groups read correctly aloud
+### [x] M-13 Blood groups read correctly aloud
 - Screen readers say "B dash" for "B-".
 - Create `donors/templatetags/__init__.py` and `donors/templatetags/blood.py` with a filter `spoken`: `"B-"` → `"B negative"`, `"AB+"` → `"AB positive"`, and so on for all 8 groups. Return any other value unchanged.
 - Use `{% load blood %}` and the filter in these places:
@@ -329,6 +329,8 @@ In `templates/base.html`:
 - **Worker notes:**
   - Changed: `donors/templatetags/blood.py` (spoken names for all eight groups, unknown values unchanged); `home.html`, `search.html`, `_request_card.html`, `dashboard.html`, `request_list.html` and `request_form.html` (accessible labels and visually hidden spoken chip text); `donors/tests.py` (mapping and home-label tests).
   - Checked: focused tests 2 OK; `python manage.py test donors` 46 OK; `python manage.py check` no issues; mobile audit reported 17 existing M-15 small-text/contrast findings only; `git diff --check` clean.
+  - Changed: `templates/donors/home.html`, `search.html`, `_request_card.html` and `dashboard.html` (image roles, visible-word home labels, spoken dashboard text); `donors/tests.py` (search/request/dashboard semantics and ready/empty tile assertions).
+  - Checked: four expected regression failures before the fix; focused M-13 tests 5 OK; `python manage.py test donors` 52 OK; `python manage.py check` no issues; authenticated mobile audit `OK: no problems found`; `git diff --check` clean.
 - **Review:** 2026-12-01 reopened. Chips are correct. Three fixes; the first two come from my task text. (1) ARIA does not allow `aria-label` on a plain span, and in Chrome the text "B+" is still exposed to screen readers. Add `role="img"` to the three `.blood-type` spans that have the label (`search.html`, `_request_card.html`, `dashboard.html`). (2) Home tiles: the label must contain the visible words (WCAG 2.5.3). Use `{{ code|spoken }}, {% if ready %}{{ ready }} ready{% else %}none yet{% endif %}`. (3) `dashboard.html` "people looking for {{ donor.blood_group }}" still reads "B dash": use the same hidden-code plus `visually-hidden` spoken pair as the chips. Done when: a test asserts `role="img" aria-label="Blood group ... "` on /search/ and the new home label for one ready and one empty group; the tests pass.
 
 ### [r] M-14 Rest meter and WhatsApp link speak clearly

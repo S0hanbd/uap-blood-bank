@@ -594,6 +594,22 @@ class SpokenBloodGroupTests(TestCase):
 
         self.assertEqual(spoken('unknown'), 'unknown')
 
+    def test_dashboard_blood_group_uses_spoken_accessible_name(self):
+        user = make_user('spoken-dashboard')
+        make_profile(user, 'B+')
+        self.client.force_login(user)
+
+        response = self.client.get('/dashboard/')
+
+        self.assertContains(
+            response,
+            '<span class="blood-type blood-type-lg" role="img" aria-label="Blood group B positive">B+</span>',
+        )
+        self.assertContains(
+            response,
+            'people looking for <span aria-hidden="true">B+</span><span class="visually-hidden">B positive</span> can call you.',
+        )
+
 
 class CompatibilityTests(TestCase):
     def test_can_donate_to(self):
@@ -639,13 +655,34 @@ class CompatibleSearchAndHomeTests(TestCase):
         self.assertEqual(len(response.context['blood_groups']), 8)
 
     def test_home_group_tiles_have_spoken_accessible_labels(self):
-        self.assertContains(self.client.get('/'), 'aria-label="B negative,')
+        response = self.client.get('/')
+
+        self.assertContains(response, 'aria-label="B negative, 1 ready"')
+        self.assertContains(response, 'aria-label="AB positive, none yet"')
+
+    def test_search_blood_group_has_spoken_image_label(self):
+        response = self.client.get('/search/', {'blood_group': 'B-'})
+
+        self.assertContains(
+            response,
+            '<span class="blood-type" role="img" aria-label="Blood group B negative">B-</span>',
+        )
 
 
 class BloodRequestViewTests(TestCase):
     def setUp(self):
         self.user = make_user('br1')
         self.other = make_user('br2')
+
+    def test_request_blood_group_has_spoken_image_label(self):
+        make_request(self.user, 'B-')
+
+        response = self.client.get('/requests/')
+
+        self.assertContains(
+            response,
+            '<span class="blood-type" role="img" aria-label="Blood group B negative">B-</span>',
+        )
 
     def test_list_shows_only_active_requests(self):
         active = make_request(self.user, 'A+')
