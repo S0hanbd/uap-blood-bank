@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -76,6 +77,28 @@ class DonorFormsTests(TestCase):
 
         search_html = self.client.get('/search/').content.decode()
         self.assertIn('enterkeyhint="search"', input_markup(search_html, 'id_q'))
+
+    def test_registration_errors_reference_rendered_descriptions(self):
+        response = self.client.post('/register/', data={
+            'uap_id': '',
+            'full_name': '',
+            'email': '',
+            'phone': '',
+            'password1': '',
+            'password2': '',
+        })
+        html = response.content.decode()
+        uap_input = next(
+            fragment.split('>', 1)[0]
+            for fragment in html.split('<input ')[1:]
+            if 'id="id_uap_id"' in fragment
+        )
+        described_by = re.search(r'aria-describedby="([^"]+)"', uap_input)
+
+        self.assertIsNotNone(described_by, uap_input)
+        for error_id in described_by.group(1).split():
+            self.assertIn(f'id="{error_id}"', html)
+        self.assertContains(response, 'Fix the fields marked below.')
 
     def test_registration_accepts_string_uap_id(self):
         form = RegisterForm(data={

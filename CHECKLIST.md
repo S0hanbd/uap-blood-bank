@@ -257,7 +257,7 @@ In `templates/base.html`:
   - Checked: `python manage.py test donors` 41 OK; `python manage.py check` no issues; fresh-server mobile audit found no M-10-related failures and 17 known M-15 text-size/contrast findings.
 - **Review:**
 
-### [ ] M-11 Error messages linked to their fields
+### [x] M-11 Error messages linked to their fields
 - Django 6.1 already adds `aria-invalid="true"` and `aria-describedby="<id>_helptext <id>_error"` to fields (see `django/forms/boundfield.py`, around line 312). The templates never render elements with those ids, so screen readers find nothing.
 - Create `templates/_field.html`:
   ```django
@@ -274,6 +274,9 @@ In `templates/base.html`:
 - Test: POST an empty `/register/`. Assert `aria-describedby` on `id_uap_id` names an id that exists in the page, and that "Fix the fields marked below." appears.
 - **Done when:** the test passes and the existing tests still pass.
 - **Worker notes:**
+  - Changed: `templates/_field.html` (shared field rendering with help and error IDs); registration, login, dashboard, request and password-reset templates (shared include, radio error target, form-level alert); `donors/tests.py` (empty registration error-link regression test).
+  - Checked: `python manage.py test donors` 42 OK; `python manage.py check` no issues; authenticated mobile audit reported 17 known M-15 text-size/contrast findings and no new M-11 findings.
+  - Note: The initial `git pull --rebase` was blocked by the pre-existing in-progress M-11 changes; unrelated `.idea/vcs.xml` changes will be excluded from this task commit.
 - **Review:**
 
 ### [ ] M-12 Search results first on phones

@@ -60,14 +60,13 @@
     <section class="panel panel-pad" aria-labelledby="profile-title">
         <h2 id="profile-title">{% if donor %}Donor details{% else %}Become a donor{% endif %}</h2>
         <form class="stacked-form" method="post" novalidate>
-            {% csrf_token %}<input type="hidden" name="action" value="save_profile">
+            {% csrf_token %}
+            {% if profile_form.errors %}<p class="form-errors" role="alert">Fix the fields marked below.</p>{% endif %}
+            <input type="hidden" name="action" value="save_profile">
             {% if profile_form.non_field_errors %}<div class="form-errors" role="alert">{{ profile_form.non_field_errors }}</div>{% endif %}
             <div class="form-row">
                 {% for field in profile_form %}
-                    <div class="form-field{% if field.errors %} has-error{% endif %}">
-                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
-                        {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                    </div>
+                    {% include '_field.html' %}
                 {% endfor %}
             </div>
             <button class="button" type="submit">{% if donor %}Save details{% else %}Join the directory{% endif %}</button>
@@ -87,13 +86,12 @@
             {% if donor.is_eligible %}
                 <p class="muted">Log each donation so your 90-day rest is tracked and you are listed correctly.</p>
                 <form class="stacked-form" method="post" novalidate>
-                    {% csrf_token %}<input type="hidden" name="action" value="record_donation">
+                    {% csrf_token %}
+                    {% if donation_form.errors %}<p class="form-errors" role="alert">Fix the fields marked below.</p>{% endif %}
+                    <input type="hidden" name="action" value="record_donation">
                     {% if donation_form.non_field_errors %}<div class="form-errors" role="alert">{{ donation_form.non_field_errors }}</div>{% endif %}
                     {% for field in donation_form %}
-                        <div class="form-field{% if field.errors %} has-error{% endif %}">
-                            <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
-                            {% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
-                        </div>
+                        {% include '_field.html' %}
                     {% endfor %}
                     <button class="button" type="submit">Record donation</button>
                 </form>
