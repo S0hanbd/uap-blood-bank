@@ -7,7 +7,7 @@ A blood donor directory for the University of Asia Pacific community, built with
 - **Donor profile**: a 90-day rest countdown, donation history, hide or show in search, and delete account.
 - **Contact**: signed-in members get Call and WhatsApp buttons. Visitors who aren't signed in never see phone numbers.
 - **Confirmations**: members confirm donors they reached, at most two a day, and never themselves.
-- **Accounts**: log in with UAP ID, reset passwords by email, and manage everything in `/admin/`.
+- **Accounts**: register with a `@uap-bd.edu` email address, log in with UAP ID, reset passwords by email, and manage everything in `/admin/`.
 - **Help and policies**: `/help/` explains every feature and who can give blood. `/terms/` and `/privacy/` hold the terms of use and privacy notice, linked from the footer and the sign-up form. Set `CONTACT_EMAIL` to show a contact address on them.
 
 All rules are enforced on the server, and the whole site works without JavaScript.

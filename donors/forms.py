@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.utils import timezone
 
@@ -9,6 +10,9 @@ from .models import BloodRequest, DonorProfile, Donation, User
 
 class RegisterForm(UserCreationForm):
     username = None
+    email = forms.EmailField(
+        help_text='Use your university email address ending in @uap-bd.edu.',
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -23,6 +27,22 @@ class RegisterForm(UserCreationForm):
             'autocomplete': 'tel',
             'inputmode': 'tel',
         })
+
+    def clean_email(self):
+        email = self.cleaned_data['email'].lower()
+        if email.rpartition('@')[2] != settings.ALLOWED_EMAIL_DOMAIN:
+            raise forms.ValidationError(
+                'Use your university email address ending in @uap-bd.edu.'
+            )
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError('This email address is already registered.')
+        return email
+
+    def clean_uap_id(self):
+        uap_id = self.cleaned_data['uap_id']
+        if User.objects.filter(uap_id__iexact=uap_id).exists():
+            raise forms.ValidationError('This UAP ID is already registered.')
+        return uap_id
 
     class Meta(UserCreationForm.Meta):
         model = User

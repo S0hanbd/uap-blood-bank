@@ -101,7 +101,7 @@ class DonorFormsTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             '123456',
-            'donor@example.com',
+            'donor@uap-bd.edu',
             'safe-test-password',
             full_name='Test Donor',
             phone='01712345678',
@@ -118,7 +118,7 @@ class DonorFormsTests(TestCase):
         form = RegisterForm(data={
             'uap_id': '1234567',
             'full_name': 'New Donor',
-            'email': 'new@example.com',
+            'email': 'new@uap-bd.edu',
             'phone': '01812345678',
             'password1': 'another-safe-password',
             'password2': 'another-safe-password',
@@ -140,7 +140,7 @@ class DonorFormsTests(TestCase):
                 form = RegisterForm(data={
                     'uap_id': uap_id,
                     'full_name': 'New Donor',
-                    'email': f'{uap_id}@example.com',
+                    'email': f'{uap_id}@uap-bd.edu',
                     'phone': '01812345678',
                     'password1': password,
                     'password2': password,
@@ -152,7 +152,7 @@ class DonorFormsTests(TestCase):
         form = RegisterForm(data={
             'uap_id': '300012',
             'full_name': 'New Donor',
-            'email': 'new@example.com',
+            'email': 'new@uap-bd.edu',
             'phone': '01812345678',
             'password1': '1234567',
             'password2': '1234567',
@@ -160,6 +160,78 @@ class DonorFormsTests(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn('password2', form.errors)
+
+    def test_registration_rejects_non_university_email_domains(self):
+        for index, email in enumerate((
+            'x@gmail.com',
+            'x@uap-bd.edu.evil.com',
+            'x@sub.uap-bd.edu',
+        )):
+            with self.subTest(email=email):
+                form = RegisterForm(data={
+                    'uap_id': f'30002{index}',
+                    'full_name': 'New Donor',
+                    'email': email,
+                    'phone': '01812345678',
+                    'password1': 'another-safe-password',
+                    'password2': 'another-safe-password',
+                })
+
+                self.assertFalse(form.is_valid())
+                self.assertEqual(
+                    form.errors['email'],
+                    ['Use your university email address ending in @uap-bd.edu.'],
+                )
+
+    def test_registration_accepts_and_normalizes_university_email(self):
+        form = RegisterForm(data={
+            'uap_id': '300030',
+            'full_name': 'New Donor',
+            'email': 'X@UAP-BD.EDU',
+            'phone': '01812345678',
+            'password1': 'another-safe-password',
+            'password2': 'another-safe-password',
+        })
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data['email'], 'x@uap-bd.edu')
+        self.assertEqual(
+            form.fields['email'].help_text,
+            'Use your university email address ending in @uap-bd.edu.',
+        )
+
+    def test_registration_rejects_case_insensitive_duplicate_email(self):
+        form = RegisterForm(data={
+            'uap_id': '300031',
+            'full_name': 'Another Donor',
+            'email': 'DONOR@UAP-BD.EDU',
+            'phone': '01812345678',
+            'password1': 'another-safe-password',
+            'password2': 'another-safe-password',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('email', form.errors)
+
+    def test_registration_rejects_case_insensitive_duplicate_uap_id(self):
+        User.objects.create_user(
+            'UAP-2025-A1',
+            'another@uap-bd.edu',
+            'safe-test-password',
+            full_name='Existing Donor',
+            phone='01712345678',
+        )
+        form = RegisterForm(data={
+            'uap_id': 'uap-2025-a1',
+            'full_name': 'Another Donor',
+            'email': 'new@uap-bd.edu',
+            'phone': '01812345678',
+            'password1': 'another-safe-password',
+            'password2': 'another-safe-password',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('uap_id', form.errors)
 
     def test_form_inputs_render_keyboard_and_autofill_attributes(self):
         def input_markup(html, field_id):
@@ -229,7 +301,7 @@ class DonorFormsTests(TestCase):
         form = RegisterForm(data={
             'uap_id': 'UAP-2025-A1',
             'full_name': 'New Donor',
-            'email': 'new@example.com',
+            'email': 'new@uap-bd.edu',
             'phone': '01812345678',
             'password1': 'another-safe-password',
             'password2': 'another-safe-password',
@@ -241,7 +313,7 @@ class DonorFormsTests(TestCase):
         form = RegisterForm(data={
             'uap_id': 'UAP-2025-A1',
             'full_name': 'New Donor',
-            'email': 'new@example.com',
+            'email': 'new@uap-bd.edu',
             'phone': 'not-a-phone',
             'password1': 'another-safe-password',
             'password2': 'another-safe-password',
@@ -255,7 +327,7 @@ class DonorFormsTests(TestCase):
         form = RegisterForm(data={
             'uap_id': self.user.uap_id,
             'full_name': 'Another Donor',
-            'email': 'another@example.com',
+            'email': 'another@uap-bd.edu',
             'phone': '01812345678',
             'password1': 'another-safe-password',
             'password2': 'another-safe-password',
@@ -606,7 +678,7 @@ class DonorViewsTests(TestCase):
         response = self.client.post('/register/', {
             'uap_id': '300005',
             'full_name': 'New Donor',
-            'email': 'new@example.com',
+            'email': 'new@uap-bd.edu',
             'phone': '01812345678',
             'password1': 'brand-new-safe-passphrase-482!',
             'password2': 'brand-new-safe-passphrase-482!',

@@ -42,6 +42,7 @@ ALLOWED_HOSTS = env_list('ALLOWED_HOSTS') or (
     ['localhost', '127.0.0.1', '[::1]', 'testserver'] if DEBUG else []
 )
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
+ALLOWED_EMAIL_DOMAIN = 'uap-bd.edu'
 
 
 # Application definition
