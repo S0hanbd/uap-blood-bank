@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load blood %}
 
 {% block title %}UAP Blood Bank | Find a blood donor fast{% endblock %}
 
@@ -21,7 +22,7 @@
         </div>
         <div class="group-grid">
             {% for code, ready in blood_groups %}
-                <a class="group-tile{% if not ready %} is-empty{% endif %}" style="--i: {{ forloop.counter0 }}" href="{% url 'search' %}?blood_group={{ code|urlencode }}">
+                <a class="group-tile{% if not ready %} is-empty{% endif %}" aria-label="{{ code|spoken }}, {% if ready %}{{ ready }} donor{{ ready|pluralize }} ready{% else %}no donors yet{% endif %}" style="--i: {{ forloop.counter0 }}" href="{% url 'search' %}?blood_group={{ code|urlencode }}">
                     <strong>{{ code }}</strong>
                     <span>{% if ready %}{{ ready }} ready{% else %}None yet{% endif %}</span>
                 </a>

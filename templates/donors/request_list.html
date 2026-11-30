@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load blood %}
 
 {% block title %}Blood requests | UAP Blood Bank{% endblock %}
 
@@ -15,7 +16,7 @@
     <div>
         <a class="chip" href="{% url 'request_list' %}"{% if not selected_group %} aria-current="true"{% endif %}>All</a>
         {% for code in blood_groups %}
-            <a class="chip" href="?blood_group={{ code|urlencode }}"{% if selected_group == code %} aria-current="true"{% endif %}>{{ code }}</a>
+            <a class="chip" href="?blood_group={{ code|urlencode }}"{% if selected_group == code %} aria-current="true"{% endif %}><span aria-hidden="true">{{ code }}</span><span class="visually-hidden">{{ code|spoken }}</span></a>
         {% endfor %}
     </div>
 </nav>

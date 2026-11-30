@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load blood %}
 
 {% block title %}Find donors | UAP Blood Bank{% endblock %}
 
@@ -16,7 +17,7 @@
                 {% for radio in search_form.blood_group %}
                     <label for="{{ radio.id_for_label }}">
                         <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" id="{{ radio.id_for_label }}"{% if radio.data.selected or not search_form.is_bound and radio.data.value == 'ALL' %} checked{% endif %}>
-                        <span class="chip">{% if radio.data.value == 'ALL' %}All{% else %}{{ radio.choice_label }}{% endif %}</span>
+                        <span class="chip">{% if radio.data.value == 'ALL' %}All{% else %}<span aria-hidden="true">{{ radio.data.value }}</span><span class="visually-hidden">{{ radio.data.value|spoken }}</span>{% endif %}</span>
                     </label>
                 {% endfor %}
             </div>
@@ -45,7 +46,7 @@
             <ul class="donor-list">
                 {% for donor in page_obj %}
                     <li class="panel donor-card">
-                        <span class="blood-type" aria-label="Blood group {{ donor.blood_group }}">{{ donor.blood_group }}</span>
+                        <span class="blood-type" aria-label="Blood group {{ donor.blood_group|spoken }}">{{ donor.blood_group }}</span>
                         <div>
                             <h3>{{ donor.user.full_name }}</h3>
                             <p class="donor-meta">{{ donor.department }}, batch {{ donor.batch_name }}</p>

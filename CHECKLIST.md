@@ -310,7 +310,7 @@ In `templates/base.html`:
 
 ## E. Screen readers and readability
 
-### [ ] M-13 Blood groups read correctly aloud
+### [x] M-13 Blood groups read correctly aloud
 - Screen readers say "B dash" for "B-".
 - Create `donors/templatetags/__init__.py` and `donors/templatetags/blood.py` with a filter `spoken`: `"B-"` → `"B negative"`, `"AB+"` → `"AB positive"`, and so on for all 8 groups. Return any other value unchanged.
 - Use `{% load blood %}` and the filter in these places:
@@ -321,6 +321,8 @@ In `templates/base.html`:
 - Tests: a unit test for all 8 groups, plus `/` containing `aria-label="B negative,`.
 - **Done when:** the tests pass.
 - **Worker notes:**
+  - Changed: `donors/templatetags/blood.py` (spoken names for all eight groups, unknown values unchanged); `home.html`, `search.html`, `_request_card.html`, `dashboard.html`, `request_list.html` and `request_form.html` (accessible labels and visually hidden spoken chip text); `donors/tests.py` (mapping and home-label tests).
+  - Checked: focused tests 2 OK; `python manage.py test donors` 46 OK; `python manage.py check` no issues; mobile audit reported 17 existing M-15 small-text/contrast findings only; `git diff --check` clean.
 - **Review:**
 
 ### [ ] M-14 Rest meter and WhatsApp link speak clearly

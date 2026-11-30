@@ -512,6 +512,7 @@ class DonorViewsTests(TestCase):
 
 from donors.forms import BloodRequestForm  # noqa: E402
 from donors.models import BloodRequest, COMPATIBLE_DONORS, can_donate_to  # noqa: E402
+from donors.templatetags.blood import spoken  # noqa: E402
 
 
 def make_user(uap_id, phone='01712345678'):
@@ -534,6 +535,20 @@ def make_request(user, blood_group='A+', days=1, **extra):
         needed_by=timezone.localdate() + timedelta(days=days),
         contact_phone='01712345678', **extra,
     )
+
+
+class SpokenBloodGroupTests(TestCase):
+    def test_all_blood_groups_have_spoken_names(self):
+        for code, spoken_name in (
+            ('A+', 'A positive'), ('A-', 'A negative'),
+            ('B+', 'B positive'), ('B-', 'B negative'),
+            ('AB+', 'AB positive'), ('AB-', 'AB negative'),
+            ('O+', 'O positive'), ('O-', 'O negative'),
+        ):
+            with self.subTest(code=code):
+                self.assertEqual(spoken(code), spoken_name)
+
+        self.assertEqual(spoken('unknown'), 'unknown')
 
 
 class CompatibilityTests(TestCase):
@@ -578,6 +593,9 @@ class CompatibleSearchAndHomeTests(TestCase):
         self.assertEqual(counts['B+'], 2)
         self.assertEqual(counts['AB+'], 0)
         self.assertEqual(len(response.context['blood_groups']), 8)
+
+    def test_home_group_tiles_have_spoken_accessible_labels(self):
+        self.assertContains(self.client.get('/'), 'aria-label="B negative,')
 
 
 class BloodRequestViewTests(TestCase):

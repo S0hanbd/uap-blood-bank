@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load blood %}
 
 {% block title %}Post a blood request | UAP Blood Bank{% endblock %}
 
@@ -18,7 +19,7 @@
                 {% for radio in form.blood_group %}{% if radio.data.value %}
                     <label for="{{ radio.id_for_label }}">
                         <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" id="{{ radio.id_for_label }}"{% if radio.data.selected %} checked{% endif %}{% if form.blood_group.errors %} aria-invalid="true" aria-describedby="{{ form.blood_group.auto_id }}_error"{% endif %} required>
-                        <span class="chip">{{ radio.choice_label }}</span>
+                        <span class="chip"><span aria-hidden="true">{{ radio.data.value }}</span><span class="visually-hidden">{{ radio.data.value|spoken }}</span></span>
                     </label>
                 {% endif %}{% endfor %}
             </div>
