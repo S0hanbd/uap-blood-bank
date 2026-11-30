@@ -13,7 +13,7 @@
         <dl>
             <dt>Area</dt><dd>{{ blood_request.area }}</dd>
             <dt>Donors</dt><dd>{{ blood_request.compatible_groups|join:", " }}</dd>
-            {% if user.is_authenticated %}
+            {% if user.can_see_contacts %}
                 <dt>Contact</dt><dd>{{ blood_request.requester.full_name }}, <a href="tel:{{ blood_request.contact_phone }}">{{ blood_request.contact_phone }}</a></dd>
             {% endif %}
         </dl>
@@ -35,7 +35,7 @@
                     <button class="button button-small button-outline" type="submit">Cancel request</button>
                 </form>
             {% endif %}
-        {% elif blood_request.is_active %}
+        {% elif user.can_see_contacts and blood_request.is_active %}
             <a class="button button-small" href="tel:{{ blood_request.contact_phone }}">Call {{ blood_request.contact_phone }}</a>
         {% endif %}
     </div>

@@ -118,7 +118,7 @@ class User(AbstractUser):
 
 class DonorProfileQuerySet(models.QuerySet):
     def listed(self):
-        return self.filter(is_hidden=False, user__is_active=True)
+        return self.filter(is_hidden=False, user__is_active=True, user__email_verified=True)
 
 
 class DonorProfile(models.Model):
@@ -217,6 +217,7 @@ class BloodRequestQuerySet(models.QuerySet):
             status=BloodRequest.OPEN,
             needed_by__gte=timezone.localdate(),
             requester__is_active=True,
+            requester__email_verified=True,
         )
 
 

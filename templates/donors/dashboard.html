@@ -4,6 +4,10 @@
 {% block title %}My donor profile | UAP Blood Bank{% endblock %}
 
 {% block content %}
+{% if not user.email_verified %}
+    <p class="panel panel-pad" role="status">Confirm your email to appear in search and see phone numbers.</p>
+{% endif %}
+
 <section class="page-head">
     <h1>Hi, {{ user.full_name|default:user.uap_id }}</h1>
     <p>{% if donor %}Keep your details current so people can reach you when it matters.{% else %}Add your blood group and area to appear in the donor directory.{% endif %}</p>

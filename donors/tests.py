@@ -636,6 +636,65 @@ class DonorViewsTests(TestCase):
         response = self.client.post(reverse('confirm', args=[suspended_profile.pk]))
         self.assertEqual(response.status_code, 404)
 
+    def test_unconfirmed_accounts_cannot_see_contacts_or_appear_in_public_lists(self):
+        self.owner.email_verified = False
+        self.owner.save(update_fields=['email_verified'])
+        self.other_profile.batch_name = 'OtherBatch'
+        self.other_profile.save(update_fields=['batch_name'])
+        blood_request = make_request(self.other)
+
+        for user in (None, self.owner):
+            if user is None:
+                self.client.logout()
+            else:
+                self.client.force_login(user)
+
+            search_response = self.client.get('/search/')
+            self.assertContains(search_response, self.other.full_name)
+            self.assertContains(search_response, self.other_profile.department)
+            self.assertNotContains(search_response, self.other_profile.batch_name)
+            self.assertNotContains(search_response, self.other.phone)
+            self.assertNotContains(search_response, self.owner.full_name)
+
+            for path in ('/', '/requests/'):
+                with self.subTest(user=user, path=path):
+                    response = self.client.get(path)
+                    self.assertNotContains(response, blood_request.contact_phone)
+                    self.assertNotContains(response, self.other.full_name)
+
+        home_response = self.client.get('/')
+        self.assertEqual(home_response.context['active_users'], 2)
+
+    def test_unconfirmed_accounts_cannot_confirm_or_post_requests(self):
+        self.owner.email_verified = False
+        self.owner.save(update_fields=['email_verified'])
+        self.client.force_login(self.owner)
+
+        response = self.client.post(reverse('confirm', args=[self.other_profile.pk]))
+        self.assertRedirects(response, '/dashboard/', fetch_redirect_response=False)
+        self.assertFalse(
+            Confirmation.objects.filter(confirmer=self.owner, donor=self.other_profile).exists()
+        )
+        self.assertContains(self.client.get('/dashboard/'), 'Confirm your email first.')
+
+        response = self.client.post('/requests/new/', {
+            'blood_group': 'O+',
+            'units': 1,
+            'hospital': 'DMCH',
+            'area': 'Uttara',
+            'needed_by': timezone.localdate().isoformat(),
+            'contact_phone': '01712345678',
+            'note': '',
+        })
+        self.assertRedirects(response, '/dashboard/', fetch_redirect_response=False)
+        self.assertFalse(BloodRequest.objects.filter(requester=self.owner).exists())
+        dashboard_response = self.client.get('/dashboard/')
+        self.assertContains(dashboard_response, 'Confirm your email first.')
+        self.assertContains(
+            dashboard_response,
+            'Confirm your email to appear in search and see phone numbers.',
+        )
+
     def test_mobile_navigation_marks_current_page_and_names_menu_summary(self):
         response = self.client.get('/search/')
         content = response.content.decode()

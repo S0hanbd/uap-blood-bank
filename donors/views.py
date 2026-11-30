@@ -35,7 +35,7 @@ def home(request):
         'blood_groups': [(code, ready.get(code, 0)) for code, _ in DonorProfile.BLOOD_GROUP_CHOICES],
         'search_form': SearchForm(),
         'total_donations': Donation.objects.filter(donor__user__is_active=True).count(),
-        'active_users': User.objects.filter(is_active=True).count(),
+        'active_users': User.objects.filter(is_active=True, email_verified=True).count(),
         'visible_donors': DonorProfile.objects.listed().count(),
         'open_requests': BloodRequest.objects.active()[:3],
         'open_request_count': BloodRequest.objects.active().count(),
@@ -97,6 +97,9 @@ def search(request):
 def confirm(request, donor_id):
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
+    if not request.user.can_see_contacts:
+        messages.error(request, 'Confirm your email first.')
+        return redirect('dashboard')
 
     donor = get_object_or_404(DonorProfile.objects.listed(), pk=donor_id)
     try:
@@ -210,6 +213,10 @@ def request_list(request):
 
 @login_required
 def request_create(request):
+    if not request.user.can_see_contacts:
+        messages.error(request, 'Confirm your email first.')
+        return redirect('dashboard')
+
     form = BloodRequestForm(request.POST or None, initial={
         'contact_phone': request.user.phone,
         'needed_by': timezone.localdate(),

@@ -49,10 +49,10 @@
                         <span class="blood-type" role="img" aria-label="Blood group {{ donor.blood_group|spoken }}">{{ donor.blood_group }}</span>
                         <div>
                             <h3>{{ donor.user.full_name }}</h3>
-                            <p class="donor-meta">{{ donor.department }}, batch {{ donor.batch_name }}</p>
+                            <p class="donor-meta">{{ donor.department }}{% if user.can_see_contacts %}, batch {{ donor.batch_name }}{% endif %}</p>
                         </div>
                         <div class="donor-actions">
-                            {% if user.is_authenticated %}
+                            {% if user.can_see_contacts %}
                                 <a class="button button-small" href="tel:{{ donor.user.phone }}" aria-label="Call {{ donor.user.full_name }} at {{ donor.user.phone }}">Call {{ donor.user.phone }}</a>
                                 <a class="button button-small button-outline" href="https://wa.me/{{ donor.user.whatsapp_number }}" target="_blank" rel="noopener">WhatsApp<span class="visually-hidden"> (opens WhatsApp)</span></a>
                                 {% if user.pk != donor.user_id %}
