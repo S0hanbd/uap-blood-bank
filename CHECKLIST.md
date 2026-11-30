@@ -215,6 +215,8 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Checked: 43 tests OK; `python manage.py check` no issues; `git diff --check` clean; `:hover` lines 64–77 are within the block at 63–78; `:active` lines 118, 153 and 176 remain outside. Mobile audit had only 17 known M-15 findings; desktop hover kept the selected chip white on red and left empty-tile background/transform unchanged.
   - Changed: `static/css/site.css` (used `:where()` for tile and field hover selectors to preserve active and invalid states).
   - Checked: `python manage.py test donors` 49 OK; `python manage.py check` no issues; `git diff --check` clean; mobile audit `OK: no problems found`; every `:hover` rule is inside the block at lines 63–78. Desktop Chrome: active tile `matrix(0.97, 0, 0, 0.97, 0, 0)`, empty tile transform `none`, invalid-field border `rgb(217, 45, 63)`, selected chip text `rgb(255, 255, 255)`.
+  - Changed: no production changes; the reopened hover selectors and block placement were already correct in `static/css/site.css`.
+  - Checked: `python manage.py test donors` 49 OK; `python manage.py check` no issues; authenticated mobile audit `OK: no problems found`; Chrome at 1280×900 confirmed selected chips remain white on red, a pressed tile scales to `0.97` with zero vertical offset, empty-tile appearance is unchanged, and an unfocused invalid-field border stays `rgb(217, 45, 63)`. `:hover` lines 64–77 are within the media block at lines 63–78; `git diff --check` clean.
 - **Review:** 2026-11-30 reopened. Moving the hover rules to the end of the file lets them beat later state rules of equal specificity. On desktop: the selected blood-group chip turns dark red text on red when hovered (/search/, /requests/); `.button:active` and `.group-tile:active` lose to hover; a focused select or textarea loses its red border. Fix: move the whole `@media (hover: hover) and (pointer: fine)` block up to just before `/* Header */` (this replaces "before the motion section"). Also use `.group-tile:not(.is-empty):hover` and `.group-tile:not(.is-empty):hover span`, so empty tiles do not change on hover. Done when: grep still lists `:hover` only inside the block, and a hovered selected chip keeps white text.
   - 2026-12-01 reopened. Hover rules are in place and the selected chip stays white. One failure, from my selector: `.group-tile:not(.is-empty):hover` is more specific than `.group-tile:active`, so a pressed tile on desktop stays at `translateY(-3px)` instead of shrinking. Fix: write both tile selectors as `.group-tile:where(:not(.is-empty)):hover` (and `... :hover span`). In the same block, also fix an older bug: hovering an unfocused invalid field turns its red border grey. Write the field hover rule as `.form-field :where(input, select, textarea):hover`. Done when (desktop): a pressed full tile has transform scale 0.97; a hovered, unfocused invalid field on /register/ keeps border `rgb(217, 45, 63)`; empty tiles still do not change.
 
@@ -360,7 +362,7 @@ In `templates/base.html`:
 
 ## F. Finish
 
-### [r] M-16 Final sweep 📷
+### [~] M-16 Final sweep 📷
 - `python manage.py seed_demo`, then run `node scripts/mobile_check.mjs --login 20101003:demo-pass-482!` and again with `--login 20101001:demo-pass-482! --widths 844x390`.
 - Save `--shot @320 --out docs/mobile-screens` (the home page) next to the 📷 shots from M-04 and M-06.
 - In your notes: the final script output (it should be "OK: no problems found", or each remaining `FAIL` with a reason), the test count, and the status of every task.
