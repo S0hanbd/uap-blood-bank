@@ -8,13 +8,13 @@ from .models import BloodRequest, Confirmation, Donation, DonorProfile, User
 class DonorUserCreationForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ('uap_id', 'full_name', 'email', 'phone')
+        fields = ('uap_id', 'full_name', 'email', 'phone', 'email_verified')
 
 
 class DonorUserAdmin(UserAdmin):
     add_form = DonorUserCreationForm
     fieldsets = UserAdmin.fieldsets + (
-        ('Blood bank profile', {'fields': ('uap_id', 'full_name', 'phone')}),
+        ('Blood bank profile', {'fields': ('uap_id', 'full_name', 'phone', 'email_verified')}),
     )
     add_fieldsets = (
         (None, {
@@ -24,13 +24,14 @@ class DonorUserAdmin(UserAdmin):
                 'full_name',
                 'email',
                 'phone',
+                'email_verified',
                 'usable_password',
                 'password1',
                 'password2',
             ),
         }),
     )
-    list_display = ('uap_id', 'full_name', 'email', 'is_staff')
+    list_display = ('uap_id', 'full_name', 'email', 'email_verified', 'is_staff')
     search_fields = ('uap_id', 'full_name', 'email')
     ordering = ('uap_id',)
 

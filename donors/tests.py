@@ -5,6 +5,7 @@ import sys
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
@@ -105,6 +106,7 @@ class DonorFormsTests(TestCase):
             'safe-test-password',
             full_name='Test Donor',
             phone='01712345678',
+            email_verified=True,
         )
         self.donor = DonorProfile.objects.create(
             user=self.user,
@@ -378,6 +380,62 @@ class DonorFormsTests(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
 
 
+class EmailVerificationTests(TestCase):
+    def test_new_users_start_unverified_and_need_active_accounts_for_contacts(self):
+        user = User.objects.create_user(
+            'unverified',
+            'unverified@example.com',
+            'safe-test-password',
+            full_name='Unverified User',
+            phone='01712345678',
+        )
+
+        self.assertFalse(user.email_verified)
+        self.assertFalse(user.can_see_contacts)
+
+        user.email_verified = True
+        self.assertTrue(user.can_see_contacts)
+        user.is_active = False
+        self.assertFalse(user.can_see_contacts)
+
+    def test_superusers_are_verified(self):
+        user = User.objects.create_superuser(
+            'verified-admin',
+            'admin@example.com',
+            'safe-test-password',
+            full_name='Verified Admin',
+            phone='01712345678',
+        )
+
+        self.assertTrue(user.email_verified)
+
+    @override_settings(DEBUG=True)
+    def test_seed_demo_marks_every_demo_user_verified(self):
+        call_command('seed_demo')
+
+        self.assertEqual(
+            User.objects.filter(uap_id__startswith='201010', email_verified=True).count(),
+            11,
+        )
+
+    def test_admin_shows_email_verification_in_forms_and_list(self):
+        user_admin = admin.site._registry[User]
+        fieldset_fields = [
+            field
+            for _, options in user_admin.fieldsets
+            for field in options['fields']
+        ]
+        add_fieldset_fields = [
+            field
+            for _, options in user_admin.add_fieldsets
+            for field in options['fields']
+        ]
+
+        self.assertIn('email_verified', user_admin.list_display)
+        self.assertIn('email_verified', fieldset_fields)
+        self.assertIn('email_verified', add_fieldset_fields)
+
+
 class ConfirmationTests(TestCase):
     def setUp(self):
         self.confirmer = self.create_user('111111', 'confirmer@example.com')
@@ -394,6 +452,7 @@ class ConfirmationTests(TestCase):
             'safe-test-password',
             full_name='Test User',
             phone='01712345678',
+            email_verified=True,
         )
 
     @classmethod
@@ -526,6 +585,7 @@ class DonorViewsTests(TestCase):
             'safe-test-password',
             full_name=full_name,
             phone='01712345678',
+            email_verified=True,
         )
 
     @staticmethod
@@ -760,7 +820,7 @@ from donors.templatetags.blood import spoken  # noqa: E402
 def make_user(uap_id, phone='01712345678'):
     return User.objects.create_user(
         uap_id, f'{uap_id}@example.com', 'safe-test-password',
-        full_name=f'User {uap_id}', phone=phone,
+        full_name=f'User {uap_id}', phone=phone, email_verified=True,
     )
 
 

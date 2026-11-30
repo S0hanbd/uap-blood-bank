@@ -33,6 +33,7 @@ class UserManager(BaseUserManager):
     def create_superuser(self, uap_id, email=None, password=None, **extra_fields):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
+        extra_fields['email_verified'] = True
         if extra_fields.get('is_staff') is not True:
             raise ValueError('Superuser must have is_staff=True.')
         if extra_fields.get('is_superuser') is not True:
@@ -77,6 +78,7 @@ class User(AbstractUser):
     )
     full_name = models.CharField(_('full name'), max_length=150)
     email = models.EmailField(_('email address'), unique=True)
+    email_verified = models.BooleanField(default=False)
     phone = models.CharField(
         _('phone number'),
         max_length=16,
@@ -94,6 +96,10 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.uap_id
+
+    @property
+    def can_see_contacts(self):
+        return self.is_active and self.email_verified
 
     @property
     def whatsapp_number(self):

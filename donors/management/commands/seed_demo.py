@@ -51,6 +51,7 @@ class Command(BaseCommand):
                 'full_name': full_name,
                 'email': f'{uap_id}@example.com',
                 'phone': f'0171{row_index:07d}',
+                'email_verified': True,
             },
         )
         user.set_password(PASSWORD)
