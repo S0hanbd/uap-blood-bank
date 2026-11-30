@@ -15,7 +15,7 @@
     --red-deep: #B42133;     /* hover, red text on white: 6.4:1 */
     --red-tint: #FDECEE;
     --red-tint-2: #FFF6F7;
-    --ok: #12805C;
+    --ok: #0E6B4D;
     --ok-tint: #E5F5EE;
     --wait: #9A5B00;
     --wait-tint: #FEF3DF;
@@ -128,13 +128,14 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .form-field { display: grid; gap: 0.4rem; }
 .form-field > label, .field-label { font-size: 0.95rem; font-weight: 650; }
 .form-field input:where(:not([type="radio"]):not([type="checkbox"])), .form-field select, .form-field textarea { width: 100%; min-height: 50px; padding: 0.65rem 1rem; border: 1.5px solid transparent; border-radius: var(--radius-s); background: var(--surface-soft); transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+::placeholder { color: var(--muted); opacity: 1; }
 .form-field textarea { min-height: 110px; resize: vertical; }
 .form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: var(--red); background: var(--surface); box-shadow: 0 0 0 4px var(--red-tint); outline: none; }
 .form-field [aria-invalid="true"], .has-error input, .has-error select, .has-error textarea { border-color: var(--red); background: var(--red-tint-2); }
 .field-error, .form-errors { margin: 0; color: var(--red-deep); font-size: 0.92rem; font-weight: 550; }
 .form-errors { padding: 0.85rem 1rem; border-radius: var(--radius-s); background: var(--red-tint); }
 .form-errors ul { margin: 0; padding-left: 1.1rem; }
-.help-text { color: var(--muted); font-size: 0.87rem; }
+.help-text { color: var(--muted); font-size: 0.875rem; }
 .help-text ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
 .check-field { display: flex; align-items: center; gap: 0.7rem; min-height: 48px; padding: 0.5rem 0.9rem; border-radius: var(--radius-s); background: var(--surface-soft); font-weight: 550; cursor: pointer; }
 .check-field input { flex: none; width: 20px; height: 20px; accent-color: var(--red); }
@@ -172,10 +173,10 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .group-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
 .group-tile { display: grid; gap: 0.3rem; padding: 0.95rem 0.9rem 0.85rem; border-radius: var(--radius-m); background: var(--red-tint-2); color: var(--red-deep); text-decoration: none; box-shadow: inset 0 0 0 1px var(--red-tint); transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
 .group-tile strong { font-size: clamp(1.5rem, 2.6vw, 2rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-.group-tile span { color: var(--muted); font-size: 0.84rem; font-weight: 550; }
+.group-tile span { color: var(--muted); font-size: 0.875rem; font-weight: 550; }
 .group-tile:active { transform: translateY(0) scale(0.97); }
 .group-tile.is-empty { background: var(--surface-soft); box-shadow: none; }
-.group-tile.is-empty strong { color: #8A93A3; }
+.group-tile.is-empty strong { color: var(--muted); }
 
 .stat-line { margin: 2rem 0 0; padding: 1.25rem 1.5rem; border-radius: var(--radius-m); background: var(--surface); font-size: clamp(1rem, 1.6vw, 1.15rem); font-weight: 500; box-shadow: var(--shadow-1); }
 .stat-line a { font-weight: 700; }
@@ -213,7 +214,7 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .donor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 .donor-actions form { margin: 0; }
 .donor-foot { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; color: var(--muted); font-size: 0.9rem; }
-.status { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.2rem 0.75rem; border-radius: var(--pill); font-size: 0.84rem; font-weight: 650; }
+.status { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.2rem 0.75rem; border-radius: var(--pill); font-size: 0.875rem; font-weight: 650; }
 .status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .status-ok { background: var(--ok-tint); color: var(--ok); }
 .status-wait { background: var(--wait-tint); color: var(--wait); }

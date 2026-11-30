@@ -335,7 +335,7 @@ In `templates/base.html`:
   - Checked: pre-fix all 3 targeted tests failed for the missing strings; after fix 3 OK; `python manage.py test donors` 49 OK; `python manage.py check` no issues; mobile audit has only 17 known M-15 findings (e.g. 13.4px small text and 2.81:1 contrast); `git diff --check` clean.
 - **Review:**
 
-### [ ] M-15 Text size and contrast
+### [x] M-15 Text size and contrast
 - Change tokens and rules in `static/css/site.css`, not one-off values:
   - `.status` `font-size` 0.84rem → `0.875rem`; `.help-text` 0.87rem → `0.875rem`; `.group-tile span` 0.84rem → `0.875rem`.
   - `--ok` `#12805C` → a darker green that reaches at least 4.5:1 on `--ok-tint` (`#E5F5EE`), for example `#0E6B4D`. State the ratio you got.
@@ -344,6 +344,8 @@ In `templates/base.html`:
   - Fix any other `small-text:` or `contrast:` line the script prints in the same way.
 - **Done when:** the script shows no `small-text:` or `contrast:` lines.
 - **Worker notes:**
+  - Changed: `static/css/site.css` (14px `.status`, `.help-text` and group-tile detail text; darker `--ok`; empty-tile label uses `--muted`; placeholder color/opacity).
+  - Checked: mobile audit `OK: no problems found`; `--ok` contrast on `--ok-tint` is 5.77:1; `python manage.py test donors` 49 OK; `python manage.py check` no issues; `git diff --check` clean.
 - **Review:**
 
 ## F. Finish
