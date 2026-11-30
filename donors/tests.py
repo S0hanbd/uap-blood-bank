@@ -516,6 +516,7 @@ class BloodRequestViewTests(TestCase):
         make_request(self.user, 'B+')
         response = self.client.get('/requests/')
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<h2 class="visually-hidden">Open requests</h2>')
         self.assertEqual(len(response.context['blood_requests']), 2)
         self.assertIn(active, response.context['blood_requests'])
         response = self.client.get('/requests/', {'blood_group': 'A+'})

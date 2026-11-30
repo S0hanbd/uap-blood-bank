@@ -21,6 +21,7 @@
 </nav>
 
 {% if blood_requests %}
+    <h2 class="visually-hidden">Open requests</h2>
     <ul class="request-list">
         {% for blood_request in blood_requests %}
             {% include 'donors/_request_card.html' %}

@@ -225,10 +225,13 @@ In `templates/base.html`:
   - Note: The pre-fix test failed at `donors/tests.py:278` because the mobile “Find donors” link lacked `aria-current="page"`; it passes after the template update.
 - **Review:**
 
-### [ ] M-09 Heading order on the requests page
+### [x] M-09 Heading order on the requests page
 - `/requests/` jumps from h1 to h3: the card titles are h3 in `_request_card.html` and the page has no h2. In `templates/donors/request_list.html`, add `<h2 class="visually-hidden">Open requests</h2>` right before `<ul class="request-list">`.
 - **Done when:** the script shows no `headings:` lines.
 - **Worker notes:**
+  - Changed: `templates/donors/request_list.html` (visually hidden “Open requests” h2 before the request list); `donors/tests.py` (heading regression assertion).
+  - Checked: pre-fix test failed at `donors/tests.py:519` because the h2 was absent; focused test passed after the fix; full `python manage.py test donors` 40 OK; `python manage.py check` no issues; mobile audit on fresh port 8011 had no `headings:` lines and 17 remaining M-15 small-text/contrast findings; `git diff --check` clean.
+  - Note: The first audit port (8004) served a stale template; port 8011 was started fresh with the isolated demo database, without touching `db.sqlite3`.
 - **Review:**
 
 ## D. Forms
