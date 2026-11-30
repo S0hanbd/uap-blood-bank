@@ -40,7 +40,9 @@ Set `DEBUG=False` for the build command and every production command. The Docker
 | `ALLOWED_HOSTS` | `blood.example.com` |
 | `CSRF_TRUSTED_ORIGINS` | `https://blood.example.com` |
 | `DATABASE_URL` or `SQLITE_PATH` | PostgreSQL URL or path to a persistent SQLite file; set one in production |
-| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP credentials, so password reset works |
+| `EMAIL_HOST` | `smtp.example.com` (required; password reset) |
+| `CONTACT_EMAIL` | `bloodbank@blood.example.com` (required; policy contact) |
+| `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP credentials, if required by the provider |
 
 ### Option A: Docker (any VPS, Fly.io, Railway, Render)
 
@@ -57,12 +59,14 @@ The image collects static files at build time. At start it runs migrations, then
 - **Start:** set `DEBUG=False` in the host environment; the `Procfile` runs `migrate` as the release step, then gunicorn on `$PORT`.
 
 After the first deploy, create an admin with `DEBUG=False python manage.py createsuperuser`.
+Verify email delivery with `DEBUG=False python manage.py sendtestemail you@uap-bd.edu`.
 
 ### Production behaviour
 
 - WhiteNoise serves static files compressed, with cache-busting names. No nginx is needed.
 - HTTPS is assumed behind the host's proxy. HTTP redirects to HTTPS, cookies are secure, and HSTS is on (`SECURE_HSTS_SECONDS`, default 1 hour; raise it once HTTPS is confirmed).
 - The app refuses to start with `DEBUG=False` and no `SECRET_KEY`.
+- The app refuses to start with `DEBUG=False` and no `EMAIL_HOST` or `CONTACT_EMAIL`.
 - Logs go to stdout.
 
 ## Backups

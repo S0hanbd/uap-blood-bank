@@ -53,6 +53,46 @@ class SettingsSecurityTests(TestCase):
             result.stderr,
         )
 
+    def test_import_without_email_host_fails_closed(self):
+        env = os.environ.copy()
+        env.update({
+            'DEBUG': 'False',
+            'SECRET_KEY': 'test-secret-key',
+            'SQLITE_PATH': 'test.sqlite3',
+            'CONTACT_EMAIL': 'contact@example.com',
+        })
+        env.pop('EMAIL_HOST', None)
+        result = subprocess.run(
+            [sys.executable, '-c', 'import Bloodseream.settings'],
+            capture_output=True,
+            cwd=os.path.dirname(os.path.dirname(__file__)),
+            env=env,
+            text=True,
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Set EMAIL_HOST when DEBUG is off.', result.stderr)
+
+    def test_import_without_contact_email_fails_closed(self):
+        env = os.environ.copy()
+        env.update({
+            'DEBUG': 'False',
+            'SECRET_KEY': 'test-secret-key',
+            'SQLITE_PATH': 'test.sqlite3',
+            'EMAIL_HOST': 'smtp.example.com',
+        })
+        env.pop('CONTACT_EMAIL', None)
+        result = subprocess.run(
+            [sys.executable, '-c', 'import Bloodseream.settings'],
+            capture_output=True,
+            cwd=os.path.dirname(os.path.dirname(__file__)),
+            env=env,
+            text=True,
+        )
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Set CONTACT_EMAIL when DEBUG is off.', result.stderr)
+
 
 class DonorFormsTests(TestCase):
     def setUp(self):

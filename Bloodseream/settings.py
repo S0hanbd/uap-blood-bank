@@ -120,6 +120,10 @@ else:
 
 if not DEBUG and DATABASE_URL.scheme not in {'postgres', 'postgresql'} and not os.environ.get('SQLITE_PATH'):
     raise RuntimeError('Set DATABASE_URL or SQLITE_PATH when DEBUG is off.')
+if not DEBUG and not os.environ.get('EMAIL_HOST', '').strip():
+    raise RuntimeError('Set EMAIL_HOST when DEBUG is off.')
+if not DEBUG and not os.environ.get('CONTACT_EMAIL', '').strip():
+    raise RuntimeError('Set CONTACT_EMAIL when DEBUG is off.')
 
 
 # Password validation
