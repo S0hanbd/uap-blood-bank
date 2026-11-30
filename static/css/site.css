@@ -60,6 +60,23 @@ p { text-wrap: pretty; }
 .muted { color: var(--muted); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+@media (hover: hover) and (pointer: fine) {
+    a:hover { color: var(--red); }
+    .brand:hover { color: var(--ink); }
+    .desktop-nav > a:not(.button):hover, .nav-link:hover { background: var(--surface-soft); color: var(--ink); }
+    .mobile-menu nav a:hover { background: var(--surface-soft); }
+    .button:hover { background: var(--red-deep); color: #fff; transform: translateY(-1px); box-shadow: 0 10px 24px rgb(217 45 63 / 32%); }
+    .button-ink:hover { background: #0F141C; box-shadow: var(--shadow-2); }
+    .button-outline:hover { border-color: #CBD1DC; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); }
+    .text-link:hover { text-decoration: underline; }
+    .form-field input:hover, .form-field select:hover, .form-field textarea:hover { border-color: #D3D8E2; }
+    .group-picker label:hover .chip, .group-picker a.chip:hover { border-color: var(--red); color: var(--red-deep); }
+    .group-tile:not(.is-empty):hover { background: var(--red); color: #fff; transform: translateY(-3px); box-shadow: var(--shadow-red); }
+    .group-tile:not(.is-empty):hover span { color: #fff; }
+    .donor-card:hover, .request-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+    .footer-links a:hover { color: var(--red-deep); }
+}
+
 /* Header */
 .site-header { position: sticky; z-index: 20; top: 0; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(1.4) blur(12px); box-shadow: 0 1px 0 var(--line); }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 72px; }
@@ -267,23 +284,6 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .prose li::marker { color: var(--red); font-weight: 700; }
 .prose a { font-weight: 650; }
 .prose > :last-child { margin-bottom: 0; }
-
-@media (hover: hover) and (pointer: fine) {
-    a:hover { color: var(--red); }
-    .brand:hover { color: var(--ink); }
-    .desktop-nav > a:not(.button):hover, .nav-link:hover { background: var(--surface-soft); color: var(--ink); }
-    .mobile-menu nav a:hover { background: var(--surface-soft); }
-    .button:hover { background: var(--red-deep); color: #fff; transform: translateY(-1px); box-shadow: 0 10px 24px rgb(217 45 63 / 32%); }
-    .button-ink:hover { background: #0F141C; box-shadow: var(--shadow-2); }
-    .button-outline:hover { border-color: #CBD1DC; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); }
-    .text-link:hover { text-decoration: underline; }
-    .form-field input:hover, .form-field select:hover, .form-field textarea:hover { border-color: #D3D8E2; }
-    .group-picker label:hover .chip, .group-picker a.chip:hover { border-color: var(--red); color: var(--red-deep); }
-    .group-tile:hover { background: var(--red); color: #fff; transform: translateY(-3px); box-shadow: var(--shadow-red); }
-    .group-tile:hover span { color: #fff; }
-    .donor-card:hover, .request-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); }
-    .footer-links a:hover { color: var(--red-deep); }
-}
 
 /* Motion: one calm entrance per page, fills that show progress.
    Everything here is skipped when the visitor asks for reduced motion. */
