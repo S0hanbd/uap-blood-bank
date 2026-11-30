@@ -65,6 +65,30 @@ After the first deploy, create an admin with `DEBUG=False python manage.py creat
 - The app refuses to start with `DEBUG=False` and no `SECRET_KEY`.
 - Logs go to stdout.
 
+## Backups
+
+Backups contain personal and health data. Keep them private and access-controlled; copy each off the server and do not rely on a server's temporary disk.
+
+Create a backup with Django's `dumpdata` command:
+
+```bash
+mkdir -p backups
+python -X utf8 manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e sessions -o backups/bloodbank-YYYYMMDD.json
+```
+
+For a daily 2 a.m. backup, add a cron job from the project directory. Replace `/path/to/app` and use the same Python environment and database settings as the running app:
+
+```cron
+0 2 * * * cd /path/to/app && mkdir -p backups && python -X utf8 manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e sessions -o "backups/bloodbank-$(date +\%Y\%m\%d).json"
+```
+
+To restore into an empty database, run migrations first, then load the backup:
+
+```bash
+python manage.py migrate
+python -X utf8 manage.py loaddata backups/<file>.json
+```
+
 ## Project layout
 
 ```

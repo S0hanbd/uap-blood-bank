@@ -8,6 +8,7 @@ inspiration
 docs
 staticfiles
 db.sqlite3
+backups
 *.pyc
 __pycache__
 .env
