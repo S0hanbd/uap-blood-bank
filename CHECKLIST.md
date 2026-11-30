@@ -366,7 +366,7 @@ In `templates/base.html`:
 
 ## F. Finish
 
-### [~] M-16 Final sweep 📷
+### [x] M-16 Final sweep 📷
 - `python manage.py seed_demo`, then run `node scripts/mobile_check.mjs --login 20101003:demo-pass-482!` and again with `--login 20101001:demo-pass-482! --widths 844x390`.
 - Save `--shot @320 --out docs/mobile-screens` (the home page) next to the 📷 shots from M-04 and M-06.
 - In your notes: the final script output (it should be "OK: no problems found", or each remaining `FAIL` with a reason), the test count, and the status of every task.
@@ -376,6 +376,9 @@ In `templates/base.html`:
   - Checked: `seed_demo` on isolated `~\m07-mobile.sqlite3`; audits for 20101003 at 320/390/768 and 20101001 at 844×390 both printed `OK: no problems found`; screenshot audit also OK. Final `python manage.py test donors`: 49 OK; `python manage.py check`: no issues.
   - Status: M-01–M-05 `[v]`; M-06–M-08 `[x]`; M-09–M-10 `[v]`; M-11 `[x]`; M-12 `[v]`; M-13–M-17 `[x]`.
   - Note: `git push` failed: `remote: fatal error in commit_refs_rules` / `! [remote rejected] main -> main (fatal error in commit_refs_rules)` / `error: failed to push some refs to 'https://github.com/S0hanbd/uap-blood-bank.git'`. Commit `83b615a` remains local and unpushed.
+  - Checked: seeded isolated `m16-final.sqlite3`; 20101003 audits at 320, 390, 768, 667×375, 844×390, 900, 1024 and 1280; 20101001 at 844×390; screenshot audit all `OK: no problems found`. `python manage.py test donors`: 53 OK; `python manage.py check`: no issues; both non-reloading servers stopped.
+  - Status: M-01–M-06 `[v]`; M-07 `[x]`; M-08–M-12 `[v]`; M-13–M-14 `[x]`; M-15 `[v]`; M-16 `[x]`; M-17 `[v]`.
+  - Note: refreshed `docs/mobile-screens/home-320.png`; it is byte-identical to the existing screenshot. The earlier push rejection was resolved by the reviewer; M-16 commit `6fb7c2f` is already on `main`.
 - **Review:** 2026-12-01 reopened, only to run again after M-07, M-13 and M-14. This sweep itself checks out: 49 tests OK, `check` clean, mobile check OK at 320 to 1280 and both landscape sizes. The push error is resolved: I pushed your M-16 commit as `6fb7c2f` (was `83b615a`), with the owner's OK to drop its `Co-authored-by` line. Two rules for the rerun: (1) commits M-06..M-15 and M-17 again carry `Co-authored-by: Junie`, which AGENTS.md section 6 forbids even though the M-12 review said so; check `git log -1 --format=%B` before every push, and do not rewrite pushed history. (2) Stop your `runserver` when you finish: old `--noreload` servers keep serving old templates.
 
 ---
