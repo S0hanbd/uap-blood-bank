@@ -1201,6 +1201,43 @@ class BloodRequestViewTests(TestCase):
         self.user = make_user('br1')
         self.other = make_user('br2')
 
+    def test_request_notes_are_visible_only_to_confirmed_members(self):
+        note = 'Ward 12, bed 4, call 01812345678'
+        make_request(self.user, note=note)
+        unconfirmed = make_user('br3')
+        unconfirmed.email_verified = False
+        unconfirmed.save(update_fields=['email_verified'])
+
+        for user in (None, unconfirmed):
+            if user is None:
+                self.client.logout()
+            else:
+                self.client.force_login(user)
+
+            with self.subTest(user=user):
+                self.assertNotContains(self.client.get('/requests/'), note)
+
+        self.client.force_login(self.other)
+        self.assertContains(self.client.get('/requests/'), note)
+
+    def test_home_search_and_request_list_are_noindex(self):
+        for path in ('/', '/search/', '/requests/'):
+            with self.subTest(path=path):
+                self.assertContains(
+                    self.client.get(path),
+                    '<meta name="robots" content="noindex">',
+                    html=True,
+                )
+
+    def test_request_note_help_text_preserves_placeholder(self):
+        note_field = BloodRequestForm().fields['note']
+
+        self.assertEqual(note_field.help_text, 'Only confirmed members see this.')
+        self.assertEqual(
+            note_field.widget.attrs['placeholder'],
+            'Patient condition, ward or bed number, best time to call',
+        )
+
     def test_request_blood_group_has_spoken_image_label(self):
         make_request(self.user, 'B-')
 

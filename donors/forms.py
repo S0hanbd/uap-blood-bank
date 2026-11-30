@@ -110,6 +110,7 @@ class BloodRequestForm(forms.ModelForm):
         model = BloodRequest
         fields = ('blood_group', 'units', 'hospital', 'area', 'needed_by', 'contact_phone', 'note')
         labels = {'note': 'Details (optional)'}
+        help_texts = {'note': 'Only confirmed members see this.'}
         widgets = {
             'blood_group': forms.RadioSelect,
             'needed_by': forms.DateInput(attrs={'type': 'date'}),
