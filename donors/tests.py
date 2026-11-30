@@ -5,10 +5,13 @@ import sys
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.utils import timezone
 
 from .forms import DonationForm, DonorProfileForm, RegisterForm, SearchForm
@@ -126,6 +129,37 @@ class DonorFormsTests(TestCase):
             ['uap_id', 'full_name', 'email', 'phone', 'password1', 'password2'],
         )
         self.assertTrue(form.is_valid(), form.errors)
+
+    def test_registration_accepts_any_eight_character_password(self):
+        for uap_id, password in (
+            ('300010', '12345678'),
+            ('300011', 'password'),
+            ('1234567', '12345670'),
+        ):
+            with self.subTest(password=password):
+                form = RegisterForm(data={
+                    'uap_id': uap_id,
+                    'full_name': 'New Donor',
+                    'email': f'{uap_id}@example.com',
+                    'phone': '01812345678',
+                    'password1': password,
+                    'password2': password,
+                })
+
+                self.assertTrue(form.is_valid(), form.errors)
+
+    def test_registration_rejects_seven_character_password(self):
+        form = RegisterForm(data={
+            'uap_id': '300012',
+            'full_name': 'New Donor',
+            'email': 'new@example.com',
+            'phone': '01812345678',
+            'password1': '1234567',
+            'password2': '1234567',
+        })
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('password2', form.errors)
 
     def test_form_inputs_render_keyboard_and_autofill_attributes(self):
         def input_markup(html, field_id):
@@ -358,6 +392,33 @@ class PasswordResetTemplateTests(TestCase):
                     response,
                     'class="text-link" href="/login/">Back to log in</a>',
                 )
+
+    def test_password_reset_rejects_seven_character_password(self):
+        user = User.objects.create_user(
+            'reset-user',
+            'reset@example.com',
+            'safe-test-password',
+            full_name='Reset User',
+            phone='01712345678',
+        )
+        uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+        url = reverse('password_reset_confirm', kwargs={
+            'uidb64': uidb64,
+            'token': default_token_generator.make_token(user),
+        })
+
+        self.client.get(url)
+        response = self.client.post(reverse('password_reset_confirm', kwargs={
+            'uidb64': uidb64,
+            'token': 'set-password',
+        }), {
+            'new_password1': '1234567',
+            'new_password2': '1234567',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertFalse(user.check_password('1234567'))
 
 
 class DonorViewsTests(TestCase):
