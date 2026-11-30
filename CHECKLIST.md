@@ -177,7 +177,7 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Checked: `python manage.py test donors` 39 OK; `python manage.py check` no issues; authenticated mobile audit on a fresh isolated database at widths 320,390,768,844x390,667x375 showed no `target:` lines. The 18 remaining small-text, contrast and heading findings are existing baseline categories.
 - **Review:** 2026-11-30 accepted. No `target:` lines at 320, 390, 768, 844x390, 667x375.
 
-### [x] M-06 Card buttons on small phones 📷
+### [v] M-06 Card buttons on small phones 📷
 - Inside `@media (max-width: 767px)` in `static/css/site.css`:
   - `.donor-actions { display: grid; grid-template-columns: 1fr 1fr; }`
   - `.donor-actions > :first-child { grid-column: 1 / -1; }` (Call gets the full width)
@@ -192,8 +192,9 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Changed: `static/css/site.css` (`.donor-actions .button` padding; `.request-actions` single-column grid); refreshed `docs/mobile-screens/search-blood_group-B-2B-compatible-on-320.png`.
   - Checked: `python manage.py test donors` 43 OK; `python manage.py check` no issues; 320px browser measurements found no wrapped action labels (20101003 search: 17 controls; 20101002 search/requests/dashboard: 18/4/3 controls; each max 1 line). Both mobile audits reported only 17 known M-15 small-text/contrast findings, with no target or overflow failures.
 - **Review:** 2026-11-30 reopened. Answer: A, and I checked it now that M-12 is in. Two failures at 320. (1) /search/: "Confirm donor" wraps to two lines (needs 140px, column is 120px). Add `.donor-actions .button { padding-inline: 0.35rem; }` inside the 767px query (I measured one line, 120x44). (2) /requests/ and /dashboard/: a single "Call ..." button gets half the row and wraps, and "Cancel request" wraps. This is a mistake in my task text: change `.request-actions` in that query to `grid-template-columns: 1fr;` so every button is full width. Done when: at 320 every button in `.donor-actions` and `.request-actions` is one line (check as 20101003 and as 20101002, who owns a request). Retake the 320 screenshot.
+  - 2026-12-01 accepted. At 320, as 20101001, 20101002 and 20101003, every `.donor-actions` and `.request-actions` button is one line and 44px. The 320 screenshot shows Call, then WhatsApp and Confirm donor.
 
-### [x] M-07 Hover effects only on devices that hover
+### [r] M-07 Hover effects only on devices that hover
 - On phones, a tap triggers `:hover`, and the lift stays stuck. In `static/css/site.css`, move every `:hover` rule into one block, `@media (hover: hover) and (pointer: fine) { … }`, placed before the motion section. These rules:
   - `a:hover`, `.desktop-nav … :hover`, `.mobile-menu nav a:hover`;
   - `.button:hover`, `.button-ink:hover`, `.button-outline:hover`;
@@ -213,10 +214,11 @@ Don't take other screenshots and don't run Lighthouse. They cost time and add no
   - Changed: `static/css/site.css` (moved hover block before `/* Header */`; excluded `.is-empty` group tiles).
   - Checked: 43 tests OK; `python manage.py check` no issues; `git diff --check` clean; `:hover` lines 64–77 are within the block at 63–78; `:active` lines 118, 153 and 176 remain outside. Mobile audit had only 17 known M-15 findings; desktop hover kept the selected chip white on red and left empty-tile background/transform unchanged.
 - **Review:** 2026-11-30 reopened. Moving the hover rules to the end of the file lets them beat later state rules of equal specificity. On desktop: the selected blood-group chip turns dark red text on red when hovered (/search/, /requests/); `.button:active` and `.group-tile:active` lose to hover; a focused select or textarea loses its red border. Fix: move the whole `@media (hover: hover) and (pointer: fine)` block up to just before `/* Header */` (this replaces "before the motion section"). Also use `.group-tile:not(.is-empty):hover` and `.group-tile:not(.is-empty):hover span`, so empty tiles do not change on hover. Done when: grep still lists `:hover` only inside the block, and a hovered selected chip keeps white text.
+  - 2026-12-01 reopened. Hover rules are in place and the selected chip stays white. One failure, from my selector: `.group-tile:not(.is-empty):hover` is more specific than `.group-tile:active`, so a pressed tile on desktop stays at `translateY(-3px)` instead of shrinking. Fix: write both tile selectors as `.group-tile:where(:not(.is-empty)):hover` (and `... :hover span`). In the same block, also fix an older bug: hovering an unfocused invalid field turns its red border grey. Write the field hover rule as `.form-field :where(input, select, textarea):hover`. Done when (desktop): a pressed full tile has transform scale 0.97; a hovered, unfocused invalid field on /register/ keeps border `rgb(217, 45, 63)`; empty tiles still do not change.
 
 ## C. Navigation and structure
 
-### [x] M-08 Mobile menu
+### [v] M-08 Mobile menu
 In `templates/base.html`:
 - Remove `aria-label="Open menu"` from `<summary>`. It hides the visible word "Menu" from voice-control users (WCAG 2.5.3).
 - Add `aria-current="page"` to the mobile menu links, using the same `url_name` tests as the desktop nav (it's inside the same `{% with %}` block).
@@ -230,6 +232,7 @@ In `templates/base.html`:
   - Changed: `static/css/site.css` (moved the mobile-menu breakpoint to 919px).
   - Checked: `python manage.py test donors` 43 OK; `python manage.py check` no issues; `git diff --check` clean; mobile audit found only 17 known M-15 issues. Browser: at 768/844/900px desktop nav is hidden and Menu is 44px; at 920px mobile nav is hidden and all five desktop links/buttons are 44px.
 - **Review:** 2026-11-30 reopened. The menu items are right, but the extra "How to use" link makes the desktop nav wrap onto two lines from 768px to 900px, signed in or out (links are 67px tall; one line from 920px). Fix: move `.desktop-nav { display: none; }` and `.mobile-menu { display: block; }` from the 767px query into a new `@media (max-width: 919px)` block. Done when: at 768, 844 and 900 the Menu button shows; at 920 every desktop nav link is 44px tall.
+  - 2026-12-01 accepted. Menu shows at 390, 768, 844, 900 and 919; at 920, 1024 and 1280 every desktop nav link is 44px. Checked signed in and out.
 
 ### [v] M-09 Heading order on the requests page
 - `/requests/` jumps from h1 to h3: the card titles are h3 in `_request_card.html` and the page has no h2. In `templates/donors/request_list.html`, add `<h2 class="visually-hidden">Open requests</h2>` right before `<ul class="request-list">`.
@@ -263,7 +266,7 @@ In `templates/base.html`:
   - Checked: `python manage.py test donors` 41 OK; `python manage.py check` no issues; fresh-server mobile audit found no M-10-related failures and 17 known M-15 text-size/contrast findings.
 - **Review:** 2026-11-30 accepted. Read the diff against the attribute list; the render test passes.
 
-### [x] M-11 Error messages linked to their fields
+### [v] M-11 Error messages linked to their fields
 - Django 6.1 already adds `aria-invalid="true"` and `aria-describedby="<id>_helptext <id>_error"` to fields (see `django/forms/boundfield.py`, around line 312). The templates never render elements with those ids, so screen readers find nothing.
 - Create `templates/_field.html`:
   ```django
@@ -286,6 +289,7 @@ In `templates/base.html`:
   - Changed: all seven form-level error alert conditions in the six listed templates; added a wrong-password login regression test.
   - Checked: regression failed before the template fix at `donors/tests.py:110`, then passed; `python manage.py test donors` 44 OK; `python manage.py check` no issues; mobile audit reports only 17 existing M-15 small-text/contrast findings and no target errors; `git diff --check` clean.
 - **Review:** 2026-11-30 reopened. A wrong password on /login/ shows "Fix the fields marked below." although no field is marked. This comes from my task text. In all 7 places use `{% if form.errors and not form.non_field_errors %}` (with each template's form variable). Add a test: POST /login/ with a wrong password, the line is absent and the "Please enter a correct" message is present. Keep the empty-register test passing.
+  - 2026-12-01 accepted. Wrong password shows no summary line. Empty register, login, reset, request, profile and donation forms show it; no `aria-describedby` id is missing and no field error is unlinked.
 
 ### [v] M-12 Search results first on phones
 - On phones the filter panel comes before the results, so after a search the donors are below the fold.
@@ -299,18 +303,18 @@ In `templates/base.html`:
   - Note: Push is blocked because `git pull --rebase` failed: `error: cannot pull with rebase: You have unstaged changes.` and `error: Please commit or stash them.` The unrelated `.idea/vcs.xml` change is untouched.
 - **Review:** 2026-11-30 accepted. At 390: results-head 264, first donor 324, filters 1826. The push block was the local `.idea/vcs.xml` change: AGENTS.md now says to pull with `--autostash`. Note for all tasks: commits M-01..M-12 mostly carry `Co-authored-by: Junie`, which AGENTS.md section 6 forbids. Do not add it again, and do not rewrite pushed history.
 
-### [x] M-17 Visible focus and error borders on text fields
+### [v] M-17 Visible focus and error borders on text fields
 - Found in review. In `static/css/site.css`, the base rule `.form-field input:not([type="radio"]):not([type="checkbox"])` is more specific than `.form-field input:focus`, `.form-field [aria-invalid="true"]` and `.has-error input`. So text inputs never get the red focus border or the red error border. With `outline: none`, focus shows only a very pale ring (WCAG 2.4.7). This was there before this checklist.
 - Fix: in that base selector only, write `.form-field input:where(:not([type="radio"]):not([type="checkbox"]))`. Change nothing else.
 - **Done when:** in a browser, the focused search field on `/search/` has computed `border-color` `rgb(217, 45, 63)`, and so does the UAP ID field after submitting an empty `/register/`. Radios and checkboxes look unchanged. Paste the two values.
 - **Worker notes:**
   - Changed: `static/css/site.css` (wrapped the text-input type exclusions in `:where()` to lower the base selector specificity).
   - Checked: pre-fix both borders were transparent; after fix both are `rgb(217, 45, 63)`. Radio stayed 56×44px/absolute/opacity 0; checkbox stayed 20×20px with red accent. `python manage.py test donors` 44 OK; `python manage.py check` no issues; mobile audit reported 17 known M-15 small-text/contrast findings; `git diff --check` clean.
-- **Review:**
+- **Review:** 2026-12-01 accepted. Focused search and invalid UAP ID borders are `rgb(217, 45, 63)`; radios and checkboxes are unchanged.
 
 ## E. Screen readers and readability
 
-### [x] M-13 Blood groups read correctly aloud
+### [r] M-13 Blood groups read correctly aloud
 - Screen readers say "B dash" for "B-".
 - Create `donors/templatetags/__init__.py` and `donors/templatetags/blood.py` with a filter `spoken`: `"B-"` → `"B negative"`, `"AB+"` → `"AB positive"`, and so on for all 8 groups. Return any other value unchanged.
 - Use `{% load blood %}` and the filter in these places:
@@ -323,9 +327,9 @@ In `templates/base.html`:
 - **Worker notes:**
   - Changed: `donors/templatetags/blood.py` (spoken names for all eight groups, unknown values unchanged); `home.html`, `search.html`, `_request_card.html`, `dashboard.html`, `request_list.html` and `request_form.html` (accessible labels and visually hidden spoken chip text); `donors/tests.py` (mapping and home-label tests).
   - Checked: focused tests 2 OK; `python manage.py test donors` 46 OK; `python manage.py check` no issues; mobile audit reported 17 existing M-15 small-text/contrast findings only; `git diff --check` clean.
-- **Review:**
+- **Review:** 2026-12-01 reopened. Chips are correct. Three fixes; the first two come from my task text. (1) ARIA does not allow `aria-label` on a plain span, and in Chrome the text "B+" is still exposed to screen readers. Add `role="img"` to the three `.blood-type` spans that have the label (`search.html`, `_request_card.html`, `dashboard.html`). (2) Home tiles: the label must contain the visible words (WCAG 2.5.3). Use `{{ code|spoken }}, {% if ready %}{{ ready }} ready{% else %}none yet{% endif %}`. (3) `dashboard.html` "people looking for {{ donor.blood_group }}" still reads "B dash": use the same hidden-code plus `visually-hidden` spoken pair as the chips. Done when: a test asserts `role="img" aria-label="Blood group ... "` on /search/ and the new home label for one ready and one empty group; the tests pass.
 
-### [x] M-14 Rest meter and WhatsApp link speak clearly
+### [r] M-14 Rest meter and WhatsApp link speak clearly
 - `dashboard.html` around line 22, `.meter`: add `aria-valuetext`, set to `Ready to donate` when `donor.is_eligible`, otherwise `{{ donor.days_until_eligible }} days until you can donate`. (Messages are already `aria-live` and errors already `role="alert"`; leave them.)
 - `search.html` around line 55, the WhatsApp link opens a new tab: add `<span class="visually-hidden"> (opens WhatsApp)</span>` inside it.
 - Test: the dashboard for 20101003 (cooldown) contains `days until you can donate`; for 20101001 (eligible) it contains `aria-valuetext="Ready to donate"`.
@@ -333,9 +337,9 @@ In `templates/base.html`:
 - **Worker notes:**
   - Changed: `templates/donors/dashboard.html` (cooldown/ready `aria-valuetext`); `templates/donors/search.html` (visually hidden WhatsApp new-tab notice); `donors/tests.py` (three accessibility regressions).
   - Checked: pre-fix all 3 targeted tests failed for the missing strings; after fix 3 OK; `python manage.py test donors` 49 OK; `python manage.py check` no issues; mobile audit has only 17 known M-15 findings (e.g. 13.4px small text and 2.81:1 contrast); `git diff --check` clean.
-- **Review:**
+- **Review:** 2026-12-01 reopened. WhatsApp text and both meter states work. One fix, from my task text: with one day left the meter says "1 days". Use `{{ donor.days_until_eligible }} day{{ donor.days_until_eligible|pluralize }} until you can donate`. Done when: a test with a last donation 89 days ago finds `aria-valuetext="1 day until you can donate"`.
 
-### [x] M-15 Text size and contrast
+### [v] M-15 Text size and contrast
 - Change tokens and rules in `static/css/site.css`, not one-off values:
   - `.status` `font-size` 0.84rem → `0.875rem`; `.help-text` 0.87rem → `0.875rem`; `.group-tile span` 0.84rem → `0.875rem`.
   - `--ok` `#12805C` → a darker green that reaches at least 4.5:1 on `--ok-tint` (`#E5F5EE`), for example `#0E6B4D`. State the ratio you got.
@@ -346,11 +350,11 @@ In `templates/base.html`:
 - **Worker notes:**
   - Changed: `static/css/site.css` (14px `.status`, `.help-text` and group-tile detail text; darker `--ok`; empty-tile label uses `--muted`; placeholder color/opacity).
   - Checked: mobile audit `OK: no problems found`; `--ok` contrast on `--ok-tint` is 5.77:1; `python manage.py test donors` 49 OK; `python manage.py check` no issues; `git diff --check` clean.
-- **Review:**
+- **Review:** 2026-12-01 accepted. No `small-text:` or `contrast:` lines; `--ok` on `--ok-tint` is 5.77:1; the diff changes only tokens and rules.
 
 ## F. Finish
 
-### [x] M-16 Final sweep 📷
+### [r] M-16 Final sweep 📷
 - `python manage.py seed_demo`, then run `node scripts/mobile_check.mjs --login 20101003:demo-pass-482!` and again with `--login 20101001:demo-pass-482! --widths 844x390`.
 - Save `--shot @320 --out docs/mobile-screens` (the home page) next to the 📷 shots from M-04 and M-06.
 - In your notes: the final script output (it should be "OK: no problems found", or each remaining `FAIL` with a reason), the test count, and the status of every task.
@@ -359,7 +363,8 @@ In `templates/base.html`:
   - Changed: `docs/mobile-screens/home-320.png` (final 320px home screenshot).
   - Checked: `seed_demo` on isolated `~\m07-mobile.sqlite3`; audits for 20101003 at 320/390/768 and 20101001 at 844×390 both printed `OK: no problems found`; screenshot audit also OK. Final `python manage.py test donors`: 49 OK; `python manage.py check`: no issues.
   - Status: M-01–M-05 `[v]`; M-06–M-08 `[x]`; M-09–M-10 `[v]`; M-11 `[x]`; M-12 `[v]`; M-13–M-17 `[x]`.
-- **Review:**
+  - Note: `git push` failed: `remote: fatal error in commit_refs_rules` / `! [remote rejected] main -> main (fatal error in commit_refs_rules)` / `error: failed to push some refs to 'https://github.com/S0hanbd/uap-blood-bank.git'`. Commit `83b615a` remains local and unpushed.
+- **Review:** 2026-12-01 reopened, only to run again after M-07, M-13 and M-14. This sweep itself checks out: 49 tests OK, `check` clean, mobile check OK at 320 to 1280 and both landscape sizes. For the push error: retry `git pull --rebase --autostash && git push`. Two rules for the rerun: (1) commits M-06..M-17 again carry `Co-authored-by: Junie`, which AGENTS.md section 6 forbids even though the M-12 review said so; check `git log -1 --format=%B` before every push, and do not rewrite pushed history. (2) Stop your `runserver` when you finish: old `--noreload` servers keep serving old templates.
 
 ---
 
