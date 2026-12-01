@@ -19,15 +19,20 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.views import LoginView
 from django.urls import include, path
 
-from donors.forms import LoginForm
+from donors.forms import LoginForm, RateLimitedPasswordResetForm
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('donors.urls')),
     path(
         'password-reset/',
-        auth_views.PasswordResetView.as_view(),
+        auth_views.PasswordResetView.as_view(form_class=RateLimitedPasswordResetForm),
         name='password_reset_hyphen',
+    ),
+    path(
+        'password_reset/',
+        auth_views.PasswordResetView.as_view(form_class=RateLimitedPasswordResetForm),
+        name='password_reset',
     ),
     path('login/', LoginView.as_view(authentication_form=LoginForm), name='login'),
     path('', include('django.contrib.auth.urls')),

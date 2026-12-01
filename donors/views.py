@@ -24,6 +24,7 @@ from .models import (
     can_donate_to,
     create_confirmation,
 )
+from .ratelimit import make_key, over_limit, record
 
 
 def home(request):
@@ -170,11 +171,16 @@ def confirm_email_resend(request):
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])
 
+    key = make_key('confirm-email-resend', request.user.pk)
     if request.user.email_verified:
         messages.error(request, 'Your email is already confirmed.')
+    elif over_limit(key, 3):
+        messages.error(request, 'You asked for a link recently. Try again in an hour.')
     elif send_confirmation(request, request.user):
+        record(key, 60 * 60)
         messages.success(request, 'A confirmation link has been sent to your email.')
     else:
+        record(key, 60 * 60)
         messages.error(request, "We couldn't send the email. Try again from your profile page.")
     return redirect('dashboard')
 

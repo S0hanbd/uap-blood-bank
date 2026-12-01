@@ -818,6 +818,94 @@ class PasswordResetTemplateTests(TestCase):
         self.assertFalse(user.check_password('1234567'))
 
 
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class EmailRateLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = self.create_user('920001', 'reset-limit@example.com')
+
+    def test_password_reset_is_limited_to_three_per_email_across_both_urls(self):
+        paths = (
+            '/password-reset/',
+            '/password_reset/',
+            '/password-reset/',
+            '/password_reset/',
+        )
+        for index, path in enumerate(paths):
+            email = self.user.email.upper() if index == 2 else self.user.email
+            response = self.client.post(
+                path,
+                {'email': email},
+                REMOTE_ADDR='192.0.2.20',
+            )
+
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.url, reverse('password_reset_done'))
+
+        self.assertEqual(len(mail.outbox), 3)
+
+    def test_password_reset_is_limited_to_ten_per_ip(self):
+        for index in range(11):
+            user = self.create_user(
+                f'9201{index:02d}',
+                f'reset-ip-{index}@example.com',
+            )
+            response = self.client.post(
+                '/password_reset/',
+                {'email': user.email},
+                REMOTE_ADDR='192.0.2.21',
+            )
+
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.url, reverse('password_reset_done'))
+
+        self.assertEqual(len(mail.outbox), 10)
+
+    def test_password_reset_over_limit_keeps_redirect_and_sends_nothing(self):
+        key = make_key('password-reset-email', self.user.email.lower())
+        for _ in range(3):
+            record(key, 60 * 60)
+
+        response = self.client.post(
+            '/password_reset/',
+            {'email': self.user.email},
+            REMOTE_ADDR='192.0.2.22',
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse('password_reset_done'))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_confirmation_resend_is_limited_to_three_per_account(self):
+        user = self.create_user('920002', 'resend-limit@uap-bd.edu', email_verified=False)
+        self.client.force_login(user)
+
+        for _ in range(3):
+            response = self.client.post(reverse('confirm_email_resend'))
+            self.assertRedirects(response, '/dashboard/')
+
+        self.assertEqual(len(mail.outbox), 3)
+        response = self.client.post(reverse('confirm_email_resend'))
+
+        self.assertRedirects(response, '/dashboard/', fetch_redirect_response=False)
+        self.assertContains(
+            self.client.get('/dashboard/'),
+            'You asked for a link recently. Try again in an hour.',
+        )
+        self.assertEqual(len(mail.outbox), 3)
+
+    @staticmethod
+    def create_user(uap_id, email, email_verified=True):
+        return User.objects.create_user(
+            uap_id,
+            email,
+            'safe-test-password',
+            full_name='Rate Limit User',
+            phone='01712345678',
+            email_verified=email_verified,
+        )
+
+
 class DonorViewsTests(TestCase):
     def setUp(self):
         self.owner = self.create_user('300001', 'owner@example.com', 'Alice Donor')

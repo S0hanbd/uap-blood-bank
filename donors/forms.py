@@ -3,7 +3,7 @@ from datetime import timedelta
 from django import forms
 from django.conf import settings
 from django.contrib.admin.forms import AdminAuthenticationForm
-from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.utils import timezone
 
 from .models import BloodRequest, DonorProfile, Donation, User
@@ -35,6 +35,21 @@ class LoginForm(RateLimitMixin, AuthenticationForm):
 
 class AdminLoginForm(RateLimitMixin, AdminAuthenticationForm):
     pass
+
+
+class RateLimitedPasswordResetForm(PasswordResetForm):
+    def save(self, **kwargs):
+        email = self.cleaned_data['email'].strip().lower()
+        ip_address = client_ip(kwargs['request'])
+        email_key = make_key('password-reset-email', email)
+        ip_key = make_key('password-reset-ip', ip_address)
+
+        if over_limit(email_key, 3) or over_limit(ip_key, 10):
+            return
+
+        record(email_key, 60 * 60)
+        record(ip_key, 60 * 60)
+        return super().save(**kwargs)
 
 
 class RegisterForm(UserCreationForm):
