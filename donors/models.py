@@ -6,6 +6,7 @@ from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import IntegrityError, models, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -144,6 +145,21 @@ def can_donate_to(donor_group):
     return [recipient for recipient, donors in COMPATIBLE_DONORS.items() if donor_group in donors]
 
 
+def years_ago(today, years):
+    try:
+        return today.replace(year=today.year - years)
+    except ValueError:
+        return today.replace(year=today.year - years, day=28)
+
+
+def rested_condition(today):
+    return (
+        Q(last_donation_date__isnull=True)
+        | Q(sex='male', last_donation_date__lte=today - timedelta(days=90))
+        | Q(sex='female', last_donation_date__lte=today - timedelta(days=120))
+    )
+
+
 class User(AbstractUser):
     uap_id = models.CharField(
         _('UAP ID'),
@@ -187,7 +203,25 @@ class User(AbstractUser):
 
 class DonorProfileQuerySet(models.QuerySet):
     def listed(self):
-        return self.filter(is_hidden=False, user__is_active=True, user__email_verified=True)
+        return self.filter(
+            is_hidden=False,
+            user__is_active=True,
+            user__email_verified=True,
+        ).fit()
+
+    def fit(self):
+        today = timezone.localdate()
+        return self.filter(
+            date_of_birth__lte=years_ago(today, 18),
+            date_of_birth__gt=years_ago(today, 61),
+            sex__in=('male', 'female'),
+            weight_kg__gte=50,
+            district__gt='',
+            address__gt='',
+        )
+
+    def rested(self):
+        return self.filter(rested_condition(timezone.localdate()))
 
 
 class DonorProfile(models.Model):
@@ -253,23 +287,59 @@ class DonorProfile(models.Model):
     def next_eligible_date(self):
         if self.last_donation_date is None:
             return None
-        return self.last_donation_date + timedelta(days=90)
+        return self.last_donation_date + timedelta(days=self.rest_days)
 
     @property
-    def is_eligible(self):
+    def rest_days(self):
+        return 120 if self.sex == 'female' else 90
+
+    @property
+    def is_rested(self):
         next_eligible_date = self.next_eligible_date
         return next_eligible_date is None or timezone.localdate() >= next_eligible_date
 
     @property
+    def is_eligible(self):
+        return self.is_rested and self.is_fit
+
+    @property
     def days_until_eligible(self):
-        if self.is_eligible:
+        if self.is_rested:
             return 0
         return (self.next_eligible_date - timezone.localdate()).days
 
     @property
     def cooldown_percent(self):
-        """How far through the 90-day cooldown the donor is, 0-100."""
-        return round((90 - self.days_until_eligible) * 100 / 90)
+        """How far through the rest period the donor is, 0-100."""
+        return min(100, max(0, round((self.rest_days - self.days_until_eligible) * 100 / self.rest_days)))
+
+    def profile_problems(self):
+        problems = []
+        if (
+            self.date_of_birth is None
+            or not self.sex
+            or self.weight_kg is None
+            or not self.district
+            or not self.address.strip()
+        ):
+            problems.append('Complete your donor details.')
+
+        if self.date_of_birth is not None:
+            today = timezone.localdate()
+            if (
+                self.date_of_birth > years_ago(today, 18)
+                or self.date_of_birth <= years_ago(today, 61)
+            ):
+                problems.append('You must be 18 to 60 years old.')
+
+        if self.weight_kg is not None and self.weight_kg < 50:
+            problems.append('Your weight must be at least 50 kg.')
+
+        return problems
+
+    @property
+    def is_fit(self):
+        return not self.profile_problems()
 
     def __str__(self):
         return f'{self.user.full_name} ({self.blood_group})'

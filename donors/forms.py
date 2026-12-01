@@ -231,11 +231,8 @@ class DonationForm(forms.ModelForm):
             raise forms.ValidationError('Enter a date from 2000 onwards.')
         if donation_date > today:
             raise forms.ValidationError('Donation date cannot be in the future.')
-        if not self.donor.is_eligible:
-            raise forms.ValidationError('You are not yet eligible to donate.')
-        next_eligible_date = self.donor.next_eligible_date
-        if next_eligible_date and donation_date < next_eligible_date:
-            raise forms.ValidationError('Donation date is within the 90-day cooldown.')
+        if not self.donor.is_rested:
+            raise forms.ValidationError('Donation date is within your rest period.')
 
         return donation_date
 

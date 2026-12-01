@@ -24,15 +24,14 @@ from .models import (
     User,
     can_donate_to,
     create_confirmation,
+    rested_condition,
 )
 from .ratelimit import make_key, over_limit, record
 
 
 def home(request):
-    today = timezone.localdate()
     ready = dict(
-        DonorProfile.objects.listed()
-        .filter(Q(last_donation_date__isnull=True) | Q(last_donation_date__lte=today - timedelta(days=90)))
+        DonorProfile.objects.listed().rested()
         .values_list('blood_group')
         .annotate(total=Count('pk'))
     )
@@ -52,8 +51,7 @@ def search(request):
     form = SearchForm(request.GET or None)
     donors = DonorProfile.objects.listed().select_related('user').annotate(
         eligible_for_search=Case(
-            When(last_donation_date__isnull=True, then=Value(True)),
-            When(last_donation_date__lte=today - timedelta(days=90), then=Value(True)),
+            When(rested_condition(today), then=Value(True)),
             default=Value(False),
             output_field=BooleanField(),
         ),
@@ -260,7 +258,7 @@ def dashboard(request):
         BloodRequest.objects.active()
         .filter(blood_group__in=can_donate_to(donor.blood_group))
         .exclude(requester=request.user)[:4]
-        if donor else []
+        if donor and donor.is_fit else []
     )
     return render(request, 'donors/dashboard.html', {
         'profile_form': profile_form,

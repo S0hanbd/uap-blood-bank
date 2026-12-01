@@ -663,6 +663,7 @@ class DonorFormsTests(TestCase):
         )
         self.assertFalse(form.is_valid())
         self.assertIn('date', form.errors)
+        self.assertEqual(form.errors['date'], ['Donation date is within your rest period.'])
 
     def test_donation_form_accepts_donation_at_eligibility_boundary(self):
         today = timezone.localdate()
@@ -1783,7 +1784,7 @@ class RestMeterAccessibilityTests(TestCase):
 
         self.assertContains(
             response,
-            f'aria-valuetext="{self.cooldown_profile.days_until_eligible} days until you can donate"',
+            f'aria-valuetext="{self.cooldown_profile.days_until_eligible} days until your rest period ends"',
         )
 
     def test_one_day_cooldown_uses_singular_meter_text(self):
@@ -1793,14 +1794,14 @@ class RestMeterAccessibilityTests(TestCase):
 
         response = self.client.get('/dashboard/')
 
-        self.assertContains(response, 'aria-valuetext="1 day until you can donate"')
+        self.assertContains(response, 'aria-valuetext="1 day until your rest period ends"')
 
     def test_eligible_meter_says_ready_to_donate(self):
         self.client.force_login(self.eligible_user)
 
         response = self.client.get('/dashboard/')
 
-        self.assertContains(response, 'aria-valuetext="Ready to donate"')
+        self.assertContains(response, 'aria-valuetext="Rest period complete"')
 
     def test_whatsapp_link_announces_new_tab(self):
         self.client.force_login(self.eligible_user)
@@ -1860,6 +1861,173 @@ class UserAndProfileTests(TestCase):
         self.assertEqual((profile.days_until_eligible, profile.cooldown_percent), (0, 100))
         profile.last_donation_date = timezone.localdate() - timedelta(days=30)
         self.assertEqual((profile.days_until_eligible, profile.cooldown_percent), (60, 33))
+
+
+class DonorEligibilityTests(TestCase):
+    def setUp(self):
+        self.today = timezone.localdate()
+
+    def test_age_boundaries_are_inclusive_at_18_and_60(self):
+        eighteenth_birthday = self.years_ago(18)
+        sixty_first_birthday = self.years_ago(61)
+        profiles = []
+        for index, (age, date_of_birth, expected_fit) in enumerate((
+            ('17', eighteenth_birthday + timedelta(days=1), False),
+            ('18', eighteenth_birthday, True),
+            ('60', sixty_first_birthday + timedelta(days=1), True),
+            ('61', sixty_first_birthday, False),
+        )):
+            profile = make_profile(
+                make_user(f'eligibility-age-{index}'),
+                date_of_birth=date_of_birth,
+                sex='male',
+                weight_kg=60,
+            )
+            profiles.append((profile, expected_fit))
+
+        for profile, expected_fit in profiles:
+            with self.subTest(date_of_birth=profile.date_of_birth):
+                self.assertEqual(profile.is_fit, expected_fit)
+
+        fit_ids = set(DonorProfile.objects.fit().values_list('pk', flat=True))
+        self.assertEqual(
+            fit_ids,
+            {profile.pk for profile, expected_fit in profiles if expected_fit},
+        )
+
+    def test_weights_49_and_50_set_fit_boundary(self):
+        profiles = []
+        for index, (weight, expected_fit) in enumerate(((49, False), (50, True))):
+            profile = make_profile(
+                make_user(f'eligibility-weight-{index}'),
+                date_of_birth=self.years_ago(30),
+                sex='male',
+                weight_kg=weight,
+            )
+            profiles.append((profile, expected_fit))
+
+        for profile, expected_fit in profiles:
+            self.assertEqual(profile.is_fit, expected_fit)
+        self.assertIn('Your weight must be at least 50 kg.', profiles[0][0].profile_problems())
+
+    def test_rested_but_unfit_donor_can_record_a_donation(self):
+        profile = make_profile(
+            make_user('eligibility-unfit-rested'),
+            date_of_birth=self.years_ago(30),
+            sex='male',
+            weight_kg=49,
+        )
+        form = DonationForm(
+            data={'date': self.today.isoformat(), 'location': 'UAP'},
+            donor=profile,
+        )
+
+        self.assertTrue(profile.is_rested)
+        self.assertFalse(profile.is_fit)
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_rest_boundaries_are_90_days_for_men_and_120_for_women(self):
+        cases = (
+            ('male', 89, False, 1),
+            ('male', 90, True, 0),
+            ('female', 119, False, 1),
+            ('female', 120, True, 0),
+        )
+        profiles = []
+        for index, (sex, days_since, rested, days_left) in enumerate(cases):
+            profile = make_profile(
+                make_user(f'eligibility-rest-{index}'),
+                date_of_birth=self.years_ago(30),
+                sex=sex,
+                weight_kg=60,
+                last_donation_date=self.today - timedelta(days=days_since),
+            )
+            profiles.append((profile, rested))
+
+            with self.subTest(sex=sex, days_since=days_since):
+                self.assertEqual(profile.rest_days, 120 if sex == 'female' else 90)
+                self.assertEqual(profile.is_rested, rested)
+                self.assertEqual(profile.days_until_eligible, days_left)
+                self.assertEqual(
+                    DonorProfile.objects.rested().filter(pk=profile.pk).exists(),
+                    rested,
+                )
+
+        response = self.client.get('/search/')
+        eligible_by_id = {
+            profile.pk: profile.eligible_for_search
+            for profile in response.context['page_obj'].object_list
+        }
+        for profile, rested in profiles:
+            self.assertEqual(eligible_by_id[profile.pk], rested)
+
+    def test_home_counts_only_fit_donors_who_are_rested(self):
+        make_profile(
+            make_user('eligibility-home-fit'),
+            'A+',
+            date_of_birth=self.years_ago(30),
+            sex='female',
+            weight_kg=60,
+            last_donation_date=self.today - timedelta(days=120),
+        )
+        make_profile(
+            make_user('eligibility-home-unfit'),
+            'A+',
+            date_of_birth=self.years_ago(30),
+            sex='male',
+            weight_kg=49,
+        )
+
+        response = self.client.get('/')
+
+        self.assertEqual(dict(response.context['blood_groups'])['A+'], 1)
+        self.assertEqual(response.context['visible_donors'], 1)
+
+    def test_unfit_donor_is_not_searchable_and_only_sees_the_reason(self):
+        user = make_user('eligibility-unfit')
+        profile = make_profile(
+            user,
+            date_of_birth=self.years_ago(30),
+            sex='male',
+            weight_kg=49,
+        )
+
+        response = self.client.get('/search/', {'q': user.full_name})
+        self.assertEqual(list(response.context['page_obj'].object_list), [])
+
+        other = make_user('eligibility-other')
+        self.client.force_login(other)
+        self.assertNotContains(self.client.get('/dashboard/'), 'Your weight must be at least 50 kg.')
+
+        self.client.force_login(user)
+        response = self.client.get('/dashboard/')
+        self.assertContains(response, 'You are not listed')
+        self.assertContains(response, 'Your weight must be at least 50 kg.')
+        self.assertNotContains(response, 'You can donate now')
+        self.assertContains(response, 'Record a donation')
+        self.assertEqual(response.context['matching_requests'], [])
+        self.assertTrue(profile.is_rested)
+        self.assertFalse(profile.is_eligible)
+
+    def test_incomplete_details_have_a_profile_problem(self):
+        profile = make_profile(
+            make_user('eligibility-incomplete'),
+            date_of_birth=None,
+            sex='',
+            weight_kg=None,
+            district='',
+            address='',
+        )
+
+        self.assertEqual(profile.profile_problems(), ['Complete your donor details.'])
+        self.assertFalse(profile.is_fit)
+        self.assertFalse(DonorProfile.objects.fit().filter(pk=profile.pk).exists())
+
+    def years_ago(self, years):
+        try:
+            return self.today.replace(year=self.today.year - years)
+        except ValueError:
+            return self.today.replace(year=self.today.year - years, day=28)
 
 
 class DonationHistoryTests(TestCase):
