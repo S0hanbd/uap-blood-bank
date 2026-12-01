@@ -1615,6 +1615,28 @@ class BloodRequestViewTests(TestCase):
         response = self.client.get('/requests/', {'blood_group': 'A+'})
         self.assertEqual(list(response.context['blood_requests']), [active])
 
+    def test_owner_can_close_an_expired_request_from_the_dashboard(self):
+        expired = make_request(self.user, days=-1)
+        self.client.force_login(self.other)
+        response = self.client.get('/requests/')
+        self.assertNotContains(response, f'Call {expired.contact_phone}')
+
+        self.client.force_login(self.user)
+        response = self.client.get('/dashboard/')
+        self.assertContains(response, 'Expired')
+        self.assertContains(response, 'Mark fulfilled')
+        self.assertContains(response, 'Cancel request')
+        self.assertNotContains(response, f'Call {expired.contact_phone}')
+
+        response = self.client.post(
+            f'/requests/{expired.pk}/close/',
+            {'status': 'fulfilled'},
+        )
+
+        self.assertRedirects(response, '/requests/')
+        expired.refresh_from_db()
+        self.assertEqual(expired.status, BloodRequest.FULFILLED)
+
     def test_create_requires_login_and_creates(self):
         self.assertRedirects(self.client.get('/requests/new/'), '/login/?next=/requests/new/')
         self.client.force_login(self.user)
