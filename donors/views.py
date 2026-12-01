@@ -201,13 +201,17 @@ def dashboard(request):
     except DonorProfile.DoesNotExist:
         donor = None
 
-    profile_form = DonorProfileForm(instance=donor)
+    profile_form = DonorProfileForm(instance=donor, user=request.user)
     donation_form = DonationForm(donor=donor) if donor else None
 
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'save_profile':
-            profile_form = DonorProfileForm(request.POST, instance=donor)
+            profile_form = DonorProfileForm(
+                request.POST,
+                instance=donor,
+                user=request.user,
+            )
             if profile_form.is_valid():
                 previous_donation = profile_form.cleaned_data.get('previous_donation')
                 donor = profile_form.save(commit=False)

@@ -137,7 +137,8 @@ class AccountForm(forms.ModelForm):
 
 
 class DonorProfileForm(forms.ModelForm):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
         super().__init__(*args, **kwargs)
         for field_name in ('date_of_birth', 'sex', 'weight_kg', 'district', 'address'):
             self.fields[field_name].required = True
@@ -160,13 +161,21 @@ class DonorProfileForm(forms.ModelForm):
             'weight_kg',
             'district',
             'address',
+            'second_phone',
         )
+        labels = {'second_phone': 'Second phone (optional)'}
+        field_classes = {'second_phone': PhoneField}
         widgets = {
             'date_of_birth': forms.DateInput(attrs={
                 'type': 'date',
                 'autocomplete': 'bday',
             }),
             'weight_kg': forms.NumberInput(attrs={'inputmode': 'numeric'}),
+            'second_phone': forms.TextInput(attrs={
+                'type': 'tel',
+                'autocomplete': 'tel',
+                'inputmode': 'tel',
+            }),
         }
 
     def clean_date_of_birth(self):
@@ -181,6 +190,14 @@ class DonorProfileForm(forms.ModelForm):
         if date_of_birth < oldest_valid_date:
             raise forms.ValidationError('Date of birth cannot be more than 100 years ago.')
         return date_of_birth
+
+    def clean_second_phone(self):
+        second_phone = self.cleaned_data.get('second_phone')
+        if second_phone and self.user:
+            main_phone = self.fields['second_phone'].to_python(self.user.phone)
+            if second_phone == main_phone:
+                raise forms.ValidationError('Use a number different from your main phone.')
+        return second_phone
 
     def clean_previous_donation(self):
         previous_donation = self.cleaned_data.get('previous_donation')

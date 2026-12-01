@@ -84,6 +84,7 @@ class Command(BaseCommand):
                         'weight_kg': 60,
                         'district': 'Dhaka',
                         'address': 'Demo road 1',
+                        'second_phone': '01810000001' if uap_id == '20101001' else '',
                         'last_donation_date': last_donation_date,
                         'is_hidden': hidden,
                     },

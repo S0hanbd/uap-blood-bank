@@ -55,6 +55,9 @@
                         <div class="donor-actions">
                             {% if user.can_see_contacts %}
                                 <a class="button button-small" href="tel:{{ donor.user.phone }}" aria-label="Call {{ donor.user.full_name }} at {{ donor.user.phone }}">Call {{ donor.user.phone }}</a>
+                                {% if donor.second_phone %}
+                                    <a class="button button-small second-phone-call" href="tel:{{ donor.second_phone }}" aria-label="Call {{ donor.user.full_name }} at {{ donor.second_phone }}">Call {{ donor.second_phone }}</a>
+                                {% endif %}
                                 <a class="button button-small button-outline" href="https://wa.me/{{ donor.user.whatsapp_number }}" target="_blank" rel="noopener">WhatsApp<span class="visually-hidden"> (opens WhatsApp)</span></a>
                                 {% if user.pk != donor.user_id %}
                                     <form method="post" action="{% url 'confirm' donor.id %}">

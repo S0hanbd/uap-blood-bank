@@ -507,7 +507,7 @@ class DonorFormsTests(TestCase):
             list(form.fields),
             [
                 'blood_group', 'department', 'batch_name', 'area', 'date_of_birth',
-                'sex', 'weight_kg', 'district', 'address', 'previous_donation',
+                'sex', 'weight_kg', 'district', 'address', 'second_phone', 'previous_donation',
             ],
         )
         self.assertFalse(form.fields['previous_donation'].required)
@@ -516,6 +516,8 @@ class DonorFormsTests(TestCase):
             'Last donation date (leave empty if never)',
         )
         self.assertNotIn('previous_donation', DonorProfileForm(instance=self.donor).fields)
+        self.assertFalse(form.fields['second_phone'].required)
+        self.assertEqual(form.fields['second_phone'].label, 'Second phone (optional)')
         self.assertEqual(form.fields['weight_kg'].label, 'Body weight (kg)')
         self.assertEqual(form.fields['address'].label, 'Road, house or neighbourhood')
         self.assertEqual(form.fields['date_of_birth'].widget.attrs['autocomplete'], 'bday')
@@ -524,9 +526,13 @@ class DonorFormsTests(TestCase):
         district_names = [name for name, _ in DonorProfile.DISTRICT_CHOICES]
         self.assertEqual(len(district_names), 64)
         self.assertEqual(district_names, sorted(district_names))
+        self.assertEqual(form.fields['second_phone'].widget.input_type, 'tel')
+        self.assertEqual(form.fields['second_phone'].widget.attrs['autocomplete'], 'tel')
 
     def test_donor_profile_form_requires_and_saves_personal_details(self):
-        form = DonorProfileForm(data=self.profile_data())
+        data = self.profile_data()
+        data['second_phone'] = '01812-345678'
+        form = DonorProfileForm(data=data, user=self.user)
         self.assertTrue(form.is_valid(), form.errors)
 
         user = User.objects.create_user(
@@ -546,6 +552,21 @@ class DonorFormsTests(TestCase):
         self.assertEqual(profile.weight_kg, 60)
         self.assertEqual(profile.district, 'Dhaka')
         self.assertEqual(profile.address, 'Test road')
+        self.assertEqual(profile.second_phone, '01812345678')
+
+    def test_second_phone_is_optional_and_cannot_duplicate_main_phone(self):
+        data = self.profile_data()
+        form = DonorProfileForm(data=data, user=self.user)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        data['second_phone'] = '01712-345678'
+        form = DonorProfileForm(data=data, user=self.user)
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(
+            form.errors['second_phone'],
+            ['Use a number different from your main phone.'],
+        )
 
     def test_donor_profile_form_requires_every_personal_detail(self):
         for field in ('date_of_birth', 'sex', 'weight_kg', 'district', 'address'):
@@ -695,6 +716,14 @@ class EmailVerificationTests(TestCase):
         self.assertEqual(
             User.objects.filter(uap_id__startswith='201010', email_verified=True).count(),
             11,
+        )
+        self.assertEqual(
+            DonorProfile.objects.get(user__uap_id='20101001').second_phone,
+            '01810000001',
+        )
+        self.assertEqual(
+            DonorProfile.objects.get(user__uap_id='20101002').second_phone,
+            '',
         )
 
     def test_admin_shows_email_verification_in_forms_and_list(self):
@@ -1481,6 +1510,20 @@ class DonorViewsTests(TestCase):
         self.client.force_login(self.other)
         authenticated_response = self.client.get('/search/')
         self.assertContains(authenticated_response, self.owner.phone)
+
+    def test_second_phone_is_only_rendered_for_confirmed_members(self):
+        self.owner_profile.second_phone = '01810000001'
+        self.owner_profile.save(update_fields=['second_phone'])
+
+        self.assertNotContains(self.client.get('/search/'), self.owner_profile.second_phone)
+
+        self.client.force_login(self.other)
+        self.assertContains(self.client.get('/search/'), self.owner_profile.second_phone)
+
+        self.other.email_verified = False
+        self.other.save(update_fields=['email_verified'])
+        self.client.force_login(self.other)
+        self.assertNotContains(self.client.get('/search/'), self.owner_profile.second_phone)
 
     def test_confirmation_requires_login_and_post(self):
         url = f'/donors/{self.other_profile.pk}/confirm/'

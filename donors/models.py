@@ -119,6 +119,13 @@ DISTRICT_CHOICES = (
     ('Thakurgaon', 'Thakurgaon'),
 )
 
+PHONE_VALIDATORS = (
+    RegexValidator(
+        regex=r'\A(?:(?:\+?880|0)?1[3-9]\d{8}|\+[1-9]\d{7,14})\Z',
+        message=_('Enter a valid Bangladeshi or E.164 phone number.'),
+    ),
+)
+
 # Red-cell compatibility: recipient group -> donor groups they can receive from.
 COMPATIBLE_DONORS = {
     'O-': ['O-'],
@@ -149,12 +156,7 @@ class User(AbstractUser):
     phone = models.CharField(
         _('phone number'),
         max_length=16,
-        validators=[
-            RegexValidator(
-                regex=r'\A(?:(?:\+?880|0)?1[3-9]\d{8}|\+[1-9]\d{7,14})\Z',
-                message=_('Enter a valid Bangladeshi or E.164 phone number.'),
-            ),
-        ],
+        validators=PHONE_VALIDATORS,
     )
 
     USERNAME_FIELD = 'uap_id'
@@ -235,6 +237,13 @@ class DonorProfile(models.Model):
         max_length=200,
         blank=True,
         default='',
+    )
+    second_phone = models.CharField(
+        _('second phone number'),
+        max_length=16,
+        blank=True,
+        default='',
+        validators=PHONE_VALIDATORS,
     )
     last_donation_date = models.DateField(blank=True, null=True)
     is_hidden = models.BooleanField(default=False)
