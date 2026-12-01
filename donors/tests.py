@@ -1331,6 +1331,43 @@ class DonorViewsTests(TestCase):
             Confirmation.objects.filter(confirmer=self.owner, donor=self.other_profile).exists()
         )
 
+    def test_confirmation_preserves_the_filtered_search_page(self):
+        for index in range(20):
+            user = self.create_user(
+                f'3210{index:02d}',
+                f'page-two-{index}@example.com',
+                f'Page Two Donor {index}',
+            )
+            self.create_profile(user, blood_group='B+')
+        self.client.force_login(self.owner)
+        search_url = '/search/?blood_group=B%2B&page=2'
+        response = self.client.get(search_url)
+        self.assertEqual(response.context['page_obj'].number, 2)
+        self.assertContains(response, 'Confirm they agreed')
+        self.assertContains(
+            response,
+            'value="/search/?blood_group=B%2B&amp;page=2"',
+        )
+
+        donor = response.context['page_obj'].object_list[0]
+        response = self.client.post(
+            reverse('confirm', args=[donor.pk]),
+            {'next': search_url},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, search_url)
+
+    def test_confirmation_ignores_external_next_and_help_uses_new_button_name(self):
+        self.client.force_login(self.owner)
+        response = self.client.post(
+            reverse('confirm', args=[self.other_profile.pk]),
+            {'next': 'https://outside.example/steal'},
+        )
+
+        self.assertRedirects(response, '/search/', fetch_redirect_response=False)
+        self.assertContains(self.client.get('/help/'), 'Confirm they agreed')
+
     def test_registration_creates_user_and_logs_them_in(self):
         response = self.client.post('/register/', {
             'uap_id': '300005',
