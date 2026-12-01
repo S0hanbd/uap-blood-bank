@@ -137,9 +137,28 @@ class AccountForm(forms.ModelForm):
 
 
 class DonorProfileForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk is None:
+            self.fields['previous_donation'] = forms.DateField(
+                required=False,
+                label='Last donation date (leave empty if never)',
+                widget=forms.DateInput(attrs={'type': 'date'}),
+            )
+
     class Meta:
         model = DonorProfile
         fields = ('blood_group', 'department', 'batch_name', 'area')
+
+    def clean_previous_donation(self):
+        previous_donation = self.cleaned_data.get('previous_donation')
+        if previous_donation is None:
+            return previous_donation
+        if previous_donation < date(2000, 1, 1):
+            raise forms.ValidationError('Enter a date from 2000 onwards.')
+        if previous_donation > timezone.localdate():
+            raise forms.ValidationError('Last donation date cannot be in the future.')
+        return previous_donation
 
 
 class DonationForm(forms.ModelForm):

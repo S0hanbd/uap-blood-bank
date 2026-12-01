@@ -200,9 +200,16 @@ def dashboard(request):
         if action == 'save_profile':
             profile_form = DonorProfileForm(request.POST, instance=donor)
             if profile_form.is_valid():
+                previous_donation = profile_form.cleaned_data.get('previous_donation')
                 donor = profile_form.save(commit=False)
                 donor.user = request.user
                 donor.save()
+                if previous_donation:
+                    Donation.objects.create(
+                        donor=donor,
+                        date=previous_donation,
+                        location='Reported when joining',
+                    )
                 messages.success(request, 'Your donor profile has been saved.')
                 return redirect('dashboard')
         elif action == 'record_donation':

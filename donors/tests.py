@@ -500,8 +500,35 @@ class DonorFormsTests(TestCase):
 
         self.assertEqual(
             list(form.fields),
-            ['blood_group', 'department', 'batch_name', 'area'],
+            ['blood_group', 'department', 'batch_name', 'area', 'previous_donation'],
         )
+        self.assertFalse(form.fields['previous_donation'].required)
+        self.assertEqual(
+            form.fields['previous_donation'].label,
+            'Last donation date (leave empty if never)',
+        )
+        self.assertNotIn('previous_donation', DonorProfileForm(instance=self.donor).fields)
+
+    def test_previous_donation_date_rejects_future_and_pre_2000_dates(self):
+        base_data = {
+            'blood_group': 'O+',
+            'department': 'CSE',
+            'batch_name': '2026',
+            'area': 'Dhanmondi',
+        }
+        invalid_dates = (
+            date(1999, 12, 31),
+            timezone.localdate() + timedelta(days=1),
+        )
+        for previous_donation in invalid_dates:
+            with self.subTest(previous_donation=previous_donation):
+                form = DonorProfileForm(data={
+                    **base_data,
+                    'previous_donation': previous_donation.isoformat(),
+                })
+
+                self.assertFalse(form.is_valid())
+                self.assertIn('previous_donation', form.errors)
 
     def test_donation_form_rejects_future_date_and_cooldown(self):
         today = timezone.localdate()
@@ -1356,6 +1383,34 @@ class DonorViewsTests(TestCase):
         self.owner_profile.refresh_from_db()
         self.assertEqual(self.owner_profile.last_donation_date, today)
         self.assertTrue(Donation.objects.filter(donor=self.owner_profile, date=today).exists())
+
+    def test_new_donor_reports_a_recent_donation_and_is_shown_resting(self):
+        new_user = self.create_user('300010', 'new-donor@example.com', 'New Donor')
+        self.client.force_login(new_user)
+        today = timezone.localdate()
+        previous_donation = today - timedelta(days=10)
+        response = self.client.get('/dashboard/')
+        self.assertContains(response, 'Last donation date (leave empty if never)')
+
+        response = self.client.post('/dashboard/', {
+            'action': 'save_profile',
+            'blood_group': 'O+',
+            'department': 'Medicine',
+            'batch_name': '2026',
+            'area': 'Dhanmondi',
+            'previous_donation': previous_donation.isoformat(),
+        })
+
+        self.assertRedirects(response, '/dashboard/')
+        donor = DonorProfile.objects.get(user=new_user)
+        donation = Donation.objects.get(donor=donor)
+        self.assertEqual(donation.date, previous_donation)
+        self.assertEqual(donation.location, 'Reported when joining')
+        donor.refresh_from_db()
+        self.assertEqual(donor.last_donation_date, previous_donation)
+        response = self.client.get('/dashboard/')
+        self.assertContains(response, '80 days until you can donate again')
+        self.assertNotContains(response, 'You can donate now')
 
     def test_dashboard_can_remove_an_own_donation_and_recalculate_the_latest_date(self):
         earlier = Donation.objects.create(
