@@ -3,14 +3,15 @@
 A blood donor directory for the University of Asia Pacific community, built with Django.
 
 - **Find donors** by blood group, area, name or department. Donors who can give today come first. Turn on "Include every compatible blood group" to see everyone who can help a patient.
-- **Blood requests**: post an urgent need (group, bags, hospital, date, contact). Members see it at once, and donors whose blood can help see it on their profile page. Requests close when marked fulfilled or cancelled, or when their date passes.
-- **Donor profile**: a 90-day rest countdown, donation history, hide or show in search, and delete account.
-- **Contact**: signed-in members get Call and WhatsApp buttons. Visitors who aren't signed in never see phone numbers.
+- **Blood requests**: post an urgent need (group, whole blood, platelets or plasma, bags, hospital, date and time, contact). Share it on WhatsApp or edit it. Matching donors see it on their profile page. Requests close when marked fulfilled or cancelled, or when their date passes.
+- **Donor profile**: private details and health answers decide whether a donor is listed (age 18 to 60, at least 50 kg). A rest countdown (90 days for men, 120 for women), donation history, hide or show in search, and delete account.
+- **Contact**: members with a confirmed email get Call and WhatsApp buttons. Nobody else sees phone numbers, batches or request details.
 - **Confirmations**: members confirm donors they reached, at most two a day, and never themselves.
+- **Reports and moderation**: members report a donor or a request; moderators handle reports and suspend accounts in `/admin/`.
 - **Accounts**: register with a `@uap-bd.edu` email address, log in with UAP ID, reset passwords by email, and manage everything in `/admin/`.
 - **Help and policies**: `/help/` explains every feature and who can give blood. `/terms/` and `/privacy/` hold the terms of use and privacy notice, linked from the footer and the sign-up form. Set `CONTACT_EMAIL` to show a contact address on them.
 
-A doctor must approve the health questions before launch.
+A doctor must approve the health questions, the age and weight limits and the rest periods before launch.
 
 All rules are enforced on the server, and the whole site works without JavaScript.
 
