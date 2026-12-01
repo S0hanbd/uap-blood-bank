@@ -1459,8 +1459,14 @@ class DonorViewsTests(TestCase):
         )[1].split('</nav>', 1)[0]
         self.assertIn('href="/help/" aria-current="page">How to use</a>', help_nav)
 
-    def test_search_page_links_mobile_results_to_filters(self):
+    def test_unfiltered_search_keeps_filters_first(self):
         response = self.client.get('/search/')
+
+        self.assertContains(response, '<div class="search-layout">')
+        self.assertNotContains(response, 'Change filters')
+
+    def test_search_page_links_mobile_results_to_filters(self):
+        response = self.client.get('/search/?blood_group=B%2B')
         content = response.content.decode()
         results_head = content.split('<div class="results-head">', 1)[1].split('</div>', 1)[0]
 

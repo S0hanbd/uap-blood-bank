@@ -318,7 +318,7 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 
 @media (max-width: 900px) {
     .search-layout { grid-template-columns: 1fr; }
-    .search-layout > form.filters { order: 2; }
+    .search-layout.is-filtered > form.filters { order: 2; }
     .filters { position: static; }
     .only-mobile { display: inline-flex; }
     .request-list { grid-template-columns: 1fr; }
