@@ -98,6 +98,15 @@ python manage.py migrate
 python -X utf8 manage.py loaddata backups/<file>.json
 ```
 
+## Moderating
+
+Moderators work in `/admin/`.
+
+1. **Make a moderator group.** As a superuser, add a group named "Moderators" with these permissions: view and change user, view and change donor profile, view and change blood request, view and change report, view donation. Add trusted people to it and tick **Staff status** on their accounts.
+2. **Trusted people only.** Donor profiles show date of birth, address, weight and health answers.
+3. **Handle a report.** Open **Reports** (new ones come first), check the donor or request, act, then tick **Resolved**.
+4. **Suspend an account.** In **Users**, select it and run **Suspend selected accounts**. It disappears from search and requests at once. **Restore selected accounts** undoes this. Staff accounts are skipped.
+
 ## Project layout
 
 ```

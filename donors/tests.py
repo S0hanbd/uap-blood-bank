@@ -2850,6 +2850,45 @@ class ReportFlowTests(TestCase):
         self.assertEqual(Report.objects.count(), 1)
 
 
+class ModeratorAdminTests(TestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(
+            'mod-admin', 'mod-admin@uap-bd.edu', 'safe-test-password', full_name='Admin', phone='01712345678',
+        )
+        self.member = make_user('mod-member')
+        donor = make_profile(self.member, weight_kg=77)
+        Donation.objects.create(donor=donor, date=date(2020, 1, 1))
+        self.client.force_login(self.admin_user)
+
+    def test_admin_lists_search(self):
+        for url, term in (
+            ('/admin/donors/user/', 'mod-member'),
+            ('/admin/donors/donorprofile/', 'mod-member'),
+            ('/admin/donors/donation/', 'mod-member'),
+        ):
+            with self.subTest(url=url):
+                response = self.client.get(url, {'q': term})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.context['cl'].result_count, 1)
+
+    def test_donor_list_shows_no_health_details(self):
+        columns = admin.site.get_model_admin(DonorProfile).list_display
+
+        self.assertFalse(
+            {'date_of_birth', 'weight_kg', 'recent_illness', 'blood_infection'} & set(columns)
+        )
+
+    def test_suspend_and_restore_skip_staff(self):
+        for action, active in (('suspend_accounts', False), ('restore_accounts', True)):
+            self.client.post('/admin/donors/user/', {
+                'action': action, '_selected_action': [self.member.pk, self.admin_user.pk],
+            })
+            self.member.refresh_from_db()
+            self.admin_user.refresh_from_db()
+            self.assertEqual(self.member.is_active, active)
+            self.assertTrue(self.admin_user.is_active)
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):

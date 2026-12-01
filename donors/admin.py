@@ -34,9 +34,24 @@ class DonorUserAdmin(UserAdmin):
             ),
         }),
     )
-    list_display = ('uap_id', 'full_name', 'email', 'email_verified', 'is_staff')
-    search_fields = ('uap_id', 'full_name', 'email')
+    list_display = ('uap_id', 'full_name', 'email', 'phone', 'is_active', 'email_verified', 'is_staff')
+    list_filter = ('is_active', 'email_verified', 'is_staff')
+    search_fields = ('uap_id', 'full_name', 'email', 'phone')
     ordering = ('uap_id',)
+    actions = ('suspend_accounts', 'restore_accounts')
+
+    def _set_active(self, request, queryset, active, verb):
+        # Staff accounts are managed one by one, so a bulk action cannot lock moderators out.
+        count = queryset.filter(is_staff=False, is_superuser=False).update(is_active=active)
+        self.message_user(request, f'{verb} {count} account(s). Staff accounts are skipped.')
+
+    @admin.action(description='Suspend selected accounts', permissions=['change'])
+    def suspend_accounts(self, request, queryset):
+        self._set_active(request, queryset, False, 'Suspended')
+
+    @admin.action(description='Restore selected accounts', permissions=['change'])
+    def restore_accounts(self, request, queryset):
+        self._set_active(request, queryset, True, 'Restored')
 
 
 admin.site.register(User, DonorUserAdmin)
@@ -55,6 +70,7 @@ class DonorProfileAdmin(admin.ModelAdmin):
         'weight_kg',
         'district',
         'address',
+        'second_phone',
         'last_donation_date',
         'recent_illness',
         'recent_procedure',
@@ -63,10 +79,39 @@ class DonorProfileAdmin(admin.ModelAdmin):
         'health_answered_on',
         'is_hidden',
     )
-    list_display = ('user', 'blood_group', 'area', 'last_donation_date', 'is_hidden')
+    # Birth date, weight and health answers stay out of the list on purpose.
+    list_display = (
+        'full_name', 'uap_id', 'blood_group', 'area',
+        'last_donation_date', 'is_hidden', 'account_active', 'email_confirmed',
+    )
+    list_filter = ('blood_group', 'area', 'district', 'is_hidden', 'user__is_active')
+    search_fields = ('user__full_name', 'user__uap_id', 'user__phone', 'second_phone')
+    list_select_related = ('user',)
+
+    @admin.display(description='Name', ordering='user__full_name')
+    def full_name(self, donor):
+        return donor.user.full_name
+
+    @admin.display(description='UAP ID', ordering='user__uap_id')
+    def uap_id(self, donor):
+        return donor.user.uap_id
+
+    @admin.display(boolean=True, description='Account active')
+    def account_active(self, donor):
+        return donor.user.is_active
+
+    @admin.display(boolean=True, description='Email confirmed')
+    def email_confirmed(self, donor):
+        return donor.user.email_verified
 
 
-admin.site.register(Donation)
+@admin.register(Donation)
+class DonationAdmin(admin.ModelAdmin):
+    list_display = ('donor', 'date', 'location')
+    search_fields = ('donor__user__full_name', 'donor__user__uap_id', 'location')
+    list_select_related = ('donor__user',)
+
+
 admin.site.register(Confirmation)
 
 
