@@ -241,6 +241,8 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .request-note { grid-column: 1 / -1; margin: 0; padding: 0.8rem 1rem; border-radius: var(--radius-s); background: var(--surface-soft); font-size: 0.94rem; overflow-wrap: anywhere; }
 .request-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .request-actions form { margin: 0; }
+.request-actions .text-link { justify-content: center; }
+.request-list.is-single { grid-template-columns: 1fr; margin-bottom: 1rem; }
 .request-card.is-closed { opacity: 0.65; }
 
 /* Form pages */

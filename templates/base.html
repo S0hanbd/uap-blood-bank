@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#FFFFFF">
     <meta name="description" content="{% block description %}Find a willing blood donor in the UAP community by blood group and area, or register as a donor.{% endblock %}">
     {% block robots %}{% endblock %}
+    {% block meta %}{% endblock %}
     <title>{% block title %}UAP Blood Bank{% endblock %}</title>
     <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +25,7 @@
             {% with url_name=request.resolver_match.url_name %}
             <nav class="desktop-nav" aria-label="Main navigation">
                 <a href="{% url 'search' %}"{% if url_name == 'search' %} aria-current="page"{% endif %}>Find donors</a>
-                <a href="{% url 'request_list' %}"{% if url_name == 'request_list' or url_name == 'request_create' %} aria-current="page"{% endif %}>Blood requests</a>
+                <a href="{% url 'request_list' %}"{% if url_name == 'request_list' or url_name == 'request_create' or url_name == 'request_detail' or url_name == 'request_edit' %} aria-current="page"{% endif %}>Blood requests</a>
                 <a href="{% url 'help' %}"{% if url_name == 'help' %} aria-current="page"{% endif %}>How to use</a>
                 {% if user.is_authenticated %}
                     <a href="{% url 'dashboard' %}"{% if url_name == 'dashboard' %} aria-current="page"{% endif %}>My donor profile</a>
@@ -41,7 +42,7 @@
                 <nav aria-label="Mobile navigation">
                     <a href="{% url 'home' %}"{% if url_name == 'home' %} aria-current="page"{% endif %}>Home</a>
                     <a href="{% url 'search' %}"{% if url_name == 'search' %} aria-current="page"{% endif %}>Find donors</a>
-                    <a href="{% url 'request_list' %}"{% if url_name == 'request_list' or url_name == 'request_create' %} aria-current="page"{% endif %}>Blood requests</a>
+                    <a href="{% url 'request_list' %}"{% if url_name == 'request_list' or url_name == 'request_create' or url_name == 'request_detail' or url_name == 'request_edit' %} aria-current="page"{% endif %}>Blood requests</a>
                     <a href="{% url 'help' %}"{% if url_name == 'help' %} aria-current="page"{% endif %}>How to use</a>
                     {% if user.is_authenticated %}
                         <a href="{% url 'dashboard' %}"{% if url_name == 'dashboard' %} aria-current="page"{% endif %}>My donor profile</a>

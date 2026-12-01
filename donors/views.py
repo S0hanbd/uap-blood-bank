@@ -1,4 +1,5 @@
 from datetime import timedelta
+from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib import messages
@@ -11,6 +12,7 @@ from django.db import transaction
 from django.db.models import BooleanField, Case, Count, F, Q, Value, When
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
@@ -332,6 +334,20 @@ def request_list(request):
     })
 
 
+def request_detail(request, request_id):
+    blood_request = get_object_or_404(
+        BloodRequest.objects.select_related('requester'),
+        pk=request_id,
+        requester__is_active=True,
+        requester__email_verified=True,
+    )
+    link = request.build_absolute_uri(reverse('request_detail', args=[blood_request.pk]))
+    return render(request, 'donors/request_detail.html', {
+        'blood_request': blood_request,
+        'share_url': 'https://wa.me/?text=' + quote(f'{blood_request.summary} {link}', safe=''),
+    })
+
+
 @login_required
 def request_create(request):
     if not request.user.can_see_contacts:
@@ -351,7 +367,7 @@ def request_create(request):
         blood_request.requester = request.user
         blood_request.save()
         messages.success(request, 'Your request is posted. Donors who match can now see it.')
-        return redirect('request_list')
+        return redirect('request_detail', blood_request.pk)
     return render(request, 'donors/request_form.html', {'form': form})
 
 
@@ -371,7 +387,7 @@ def request_edit(request, request_id):
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, 'Your request is updated.')
-        return redirect('request_list')
+        return redirect('request_detail', blood_request.pk)
     return render(request, 'donors/request_form.html', {'form': form, 'editing': True})
 
 

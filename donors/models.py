@@ -8,6 +8,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import IntegrityError, models, transaction
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 
 
@@ -488,6 +489,14 @@ class BloodRequest(models.Model):
     @property
     def is_urgent(self):
         return self.is_active and self.needed_by <= timezone.localdate() + timedelta(days=1)
+
+    @property
+    def summary(self):
+        """Shareable text: never a name, phone number or note."""
+        return (
+            f'{self.blood_group} {self.get_component_display().lower()} needed: {self.units} bag(s) '
+            f'at {self.hospital}, by {date_format(self.needed_by, "M j, Y")}.'
+        )
 
     @property
     def compatible_groups(self):

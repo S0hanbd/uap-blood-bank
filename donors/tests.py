@@ -5,6 +5,7 @@ import subprocess
 import sys
 from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from unittest.mock import patch
+from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib import admin
@@ -2435,8 +2436,10 @@ class BloodRequestViewTests(TestCase):
             'needed_by': (timezone.localdate() + timedelta(days=2)).isoformat(),
             'contact_phone': '01712345678', 'note': '',
         }
-        self.assertRedirects(self.client.post('/requests/new/', data), '/requests/')
-        self.assertEqual(BloodRequest.objects.get().requester, self.user)
+        response = self.client.post('/requests/new/', data)
+        created = BloodRequest.objects.get()
+        self.assertRedirects(response, f'/requests/{created.pk}/')
+        self.assertEqual(created.requester, self.user)
 
     def test_formatted_request_contact_phone_is_stored_normalized(self):
         self.client.force_login(self.user)
@@ -2445,8 +2448,9 @@ class BloodRequestViewTests(TestCase):
 
         response = self.client.post('/requests/new/', data)
 
-        self.assertRedirects(response, '/requests/')
-        self.assertEqual(BloodRequest.objects.get().contact_phone, '+8801712345678')
+        created = BloodRequest.objects.get()
+        self.assertRedirects(response, f'/requests/{created.pk}/')
+        self.assertEqual(created.contact_phone, '+8801712345678')
 
     def test_requester_cannot_have_more_than_three_open_requests(self):
         for blood_group in ('A+', 'B+', 'O+'):
@@ -2496,7 +2500,8 @@ class BloodRequestViewTests(TestCase):
             self.request_data('AB+', 'New Hospital'),
         )
 
-        self.assertRedirects(response, '/requests/')
+        created = BloodRequest.objects.get(hospital='New Hospital')
+        self.assertRedirects(response, f'/requests/{created.pk}/')
         self.assertEqual(
             BloodRequest.objects.active().filter(requester=self.user).count(),
             3,
@@ -2719,6 +2724,44 @@ class RequestEditTests(TestCase):
         self.client.force_login(self.owner)
 
         self.assertRedirects(self.client.get(self.url), '/dashboard/')
+
+
+class RequestSharingTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('share-owner', phone='01799999999')
+        self.request = make_request(self.owner, 'B+', note='Ward 6 bed 12')
+        self.url = f'/requests/{self.request.pk}/'
+
+    def test_visitor_page_has_no_private_details(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(response, '<meta property="og:title" content="Blood needed: B+">')
+        self.assertContains(response, 'B+ whole blood or red cells needed')
+        for private in (self.owner.full_name, '01799999999', '01712345678', 'Ward 6'):
+            self.assertNotContains(response, private)
+
+    def test_share_link_holds_the_absolute_url(self):
+        response = self.client.get(self.url)
+
+        self.assertIn('https://wa.me/?text=', response.context['share_url'])
+        self.assertIn(quote(f'http://testserver{self.url}', safe=''), response.context['share_url'])
+
+    def test_closed_request_hides_contacts_from_other_members(self):
+        self.request.status = BloodRequest.FULFILLED
+        self.request.save()
+        self.client.force_login(make_user('share-member'))
+
+        response = self.client.get(self.url)
+
+        self.assertContains(response, 'Fulfilled')
+        for private in ('01712345678', 'Ward 6', 'Share on WhatsApp'):
+            self.assertNotContains(response, private)
+
+    def test_suspended_requester_page_is_not_found(self):
+        self.owner.is_active = False
+        self.owner.save(update_fields=['is_active'])
+
+        self.assertEqual(self.client.get(self.url).status_code, 404)
 
 
 class InfoPageTests(TestCase):

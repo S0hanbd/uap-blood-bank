@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Blood needed: {{ blood_request.blood_group }} | UAP Blood Bank{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block meta %}
+    <meta property="og:title" content="Blood needed: {{ blood_request.blood_group }}">
+    <meta property="og:description" content="{{ blood_request.summary }}">
+{% endblock %}
+
+{% block content %}
+<section class="form-page form-page-wide">
+    <div class="page-head">
+        <h1>Blood request</h1>
+        <p>{{ blood_request.summary }}</p>
+    </div>
+    <h2 class="visually-hidden">Request details</h2>
+    <ul class="request-list is-single">
+        {% with detail_page=True %}{% include 'donors/_request_card.html' %}{% endwith %}
+    </ul>
+    <div class="hero-actions">
+        {% if blood_request.is_active %}
+            <a class="button" href="{{ share_url }}" target="_blank" rel="noopener">Share on WhatsApp<span class="visually-hidden"> (opens WhatsApp)</span></a>
+        {% endif %}
+        <a class="text-link" href="{% url 'request_list' %}">All requests</a>
+    </div>
+</section>
+{% endblock %}
