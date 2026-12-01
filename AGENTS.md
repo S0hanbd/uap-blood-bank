@@ -101,3 +101,15 @@ The repository is `https://github.com/S0hanbd/uap-blood-bank` (public). The revi
 ## 8. When you finish
 
 Do task M-16 last and push it. The person who runs you will then ask the reviewer to check the work. The reviewer marks each task `[v]` (accepted) or `[r]` (reopened, with the reason on the Review line). If anything is reopened, you'll be run again: start from section 1.
+
+## 9. Local goals: never push
+
+When your prompt names a checklist inside `docs/local/`, follow this section. It overrides sections 1 to 8 wherever they differ.
+
+- That file replaces `CHECKLIST.md` everywhere in these instructions. Do not edit the root `CHECKLIST.md`.
+- This repository is public and the local checklist describes unfixed problems. **Never run `git push`.** Do not run `git pull` either. Never `git add -f` anything in `docs/local/`.
+- Commit after every task: one task per commit, subject `<task id>: <task title>`. Only code and tracked docs are committed.
+- **Never add `Co-authored-by` or any agent name.** Check `git log -1 --format=%B` after each commit.
+- A task you add uses the local file's ID prefix. Screenshots go in `docs/local/screens/`.
+- Stop any server you start.
+- When you finish, do the last task in that file, then stop.
