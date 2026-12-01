@@ -145,25 +145,10 @@ class AccountForm(forms.ModelForm):
 
 
 class DonorProfileForm(forms.ModelForm):
-    recent_illness = forms.TypedChoiceField(
-        label='Have you had a fever or a cold, or taken antibiotics, in the last 2 weeks?',
-        choices=YES_NO_CHOICES,
-        coerce=lambda value: value == 'yes',
-        widget=forms.RadioSelect,
-    )
     recent_procedure = forms.TypedChoiceField(
         label='Have you recently had a tattoo, piercing or surgery?',
         choices=YES_NO_CHOICES,
         coerce=lambda value: value == 'yes',
-        widget=forms.RadioSelect,
-    )
-    pregnant_or_breastfeeding = forms.TypedChoiceField(
-        label='Are you pregnant or breastfeeding?',
-        help_text='Women only. Men leave this empty.',
-        choices=YES_NO_CHOICES,
-        coerce=lambda value: value == 'yes',
-        required=False,
-        empty_value=None,
         widget=forms.RadioSelect,
     )
     blood_infection = forms.TypedChoiceField(
@@ -180,28 +165,14 @@ class DonorProfileForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         self.user = user
         super().__init__(*args, **kwargs)
-        health_fields = (
-            'recent_illness',
-            'recent_procedure',
-            'pregnant_or_breastfeeding',
-            'blood_infection',
-        )
-        for field_name in health_fields:
+        for field_name in ('recent_procedure', 'blood_infection'):
             self.fields[field_name].widget.attrs['aria-describedby'] = (
                 f'id_{field_name}_helptext id_{field_name}_error'
             )
-            if (
-                field_name == 'recent_illness'
-                or not self.instance.pk
-                or self.instance.health_answered_on is None
-            ):
-                self.initial[field_name] = ''
-            elif field_name == 'pregnant_or_breastfeeding' and self.instance.sex != 'female':
+            if not self.instance.pk or self.instance.health_answered_on is None:
                 self.initial[field_name] = ''
             else:
                 self.initial[field_name] = 'yes' if getattr(self.instance, field_name) else 'no'
-        sex_value = self.data.get('sex') if self.is_bound else self.instance.sex
-        self.fields['pregnant_or_breastfeeding'].required = sex_value == 'female'
         for field_name in ('date_of_birth', 'sex', 'weight_kg', 'district', 'address'):
             self.fields[field_name].required = True
         if self.instance.pk is None:
@@ -210,6 +181,8 @@ class DonorProfileForm(forms.ModelForm):
                 label='Last donation date (leave empty if never)',
                 widget=forms.DateInput(attrs={'type': 'date'}),
             )
+        # consent covers everything above it, so it comes last
+        self.fields['consent'] = self.fields.pop('consent')
 
     class Meta:
         model = DonorProfile
@@ -224,9 +197,7 @@ class DonorProfileForm(forms.ModelForm):
             'district',
             'address',
             'second_phone',
-            'recent_illness',
             'recent_procedure',
-            'pregnant_or_breastfeeding',
             'blood_infection',
         )
         labels = {'second_phone': 'Second phone (optional)'}
@@ -264,12 +235,6 @@ class DonorProfileForm(forms.ModelForm):
             if second_phone == main_phone:
                 raise forms.ValidationError('Use a number different from your main phone.')
         return second_phone
-
-    def clean(self):
-        cleaned_data = super().clean()
-        if cleaned_data.get('sex') == 'male':
-            cleaned_data['pregnant_or_breastfeeding'] = False
-        return cleaned_data
 
     def clean_previous_donation(self):
         previous_donation = self.cleaned_data.get('previous_donation')

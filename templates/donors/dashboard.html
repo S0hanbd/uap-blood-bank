@@ -75,17 +75,23 @@
 <div class="dash-grid section-block" style="margin-top: 2rem">
     <section class="panel panel-pad" aria-labelledby="profile-title">
         <h2 id="profile-title">{% if donor %}Donor details{% else %}Become a donor{% endif %}</h2>
-        <form class="stacked-form" method="post" novalidate>
+        <p class="help-text">Fields marked <span class="required-mark">*</span> are required.</p>
+        <form class="stacked-form" method="post">
             {% csrf_token %}
             {% if profile_form.errors and not profile_form.non_field_errors %}<p class="form-errors" role="alert">Fix the fields marked below.</p>{% endif %}
             <input type="hidden" name="action" value="save_profile">
             {% if profile_form.non_field_errors %}<div class="form-errors" role="alert">{{ profile_form.non_field_errors }}</div>{% endif %}
             <div class="form-row">
                 {% for field in profile_form %}
-                    {% if field.name == 'recent_illness' or field.name == 'recent_procedure' or field.name == 'pregnant_or_breastfeeding' or field.name == 'blood_infection' %}
-                        {% include '_yes_no.html' %}
+                    {% if field.name == 'recent_procedure' or field.name == 'blood_infection' %}
+                        {% include '_yes_no.html' with mark_required=True %}
+                    {% elif field.name == 'consent' %}
+                        <div class="consent-field{% if field.errors %} has-error{% endif %}">
+                            <label class="check-field" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}<span class="required-mark" aria-hidden="true"> *</span></span></label>
+                            {% if field.errors %}<div id="{{ field.auto_id }}_error">{% for error in field.errors %}<p class="field-error">{{ error }}</p>{% endfor %}</div>{% endif %}
+                        </div>
                     {% else %}
-                        {% include '_field.html' %}
+                        {% include '_field.html' with mark_required=True %}
                     {% endif %}
                 {% endfor %}
             </div>

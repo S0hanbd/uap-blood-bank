@@ -8,12 +8,13 @@
         <h1>Create your account</h1>
         <p>Use your UAP ID and an email you check. Next, you'll add your blood group and area.</p>
     </div>
-    <form class="panel panel-pad stacked-form" method="post" novalidate>
+    <form class="panel panel-pad stacked-form" method="post">
         {% csrf_token %}
+        <p class="help-text">Fields marked <span class="required-mark">*</span> are required.</p>
         {% if form.errors and not form.non_field_errors %}<p class="form-errors" role="alert">Fix the fields marked below.</p>{% endif %}
         {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
         {% for field in form %}
-            {% include '_field.html' %}
+            {% include '_field.html' with mark_required=True %}
         {% endfor %}
         <p class="help-text">By creating an account you agree to the <a href="{% url 'terms' %}">Terms of use</a> and the <a href="{% url 'privacy' %}">Privacy notice</a>.</p>
         <button class="button button-block" type="submit">Create account</button>

@@ -13,16 +13,16 @@ DONATION_LOCATION = 'UAP Blood Bank Center'
 FEMALE_DONOR_IDS = {'20101001', '20101003', '20101005', '20101007', '20101009'}
 
 DONORS = (
-    ('20101001', 'Nusrat Jahan', 'O+', 'CSE', 'Dhanmondi', None, False),
-    ('20101002', 'Tanvir Hasan', 'A+', 'EEE', 'Mirpur', 120, False),
+    ('20101001', 'Nusrat Jahan', 'O+', 'Computer Science and Engineering (CSE)', 'Dhanmondi', None, False),
+    ('20101002', 'Tanvir Hasan', 'A+', 'Electrical and Electronic Engineering (EEE)', 'Mirpur', 120, False),
     ('20101003', 'Farhana Akter', 'B+', 'Architecture', 'Green Road', 30, False),
-    ('20101004', 'Rakib Chowdhury', 'O-', 'Civil', 'Uttara', 95, False),
+    ('20101004', 'Rakib Chowdhury', 'O-', 'Civil Engineering (CE)', 'Uttara', 95, False),
     ('20101005', 'Sadia Islam', 'AB+', 'Pharmacy', 'Farmgate', None, False),
-    ('20101006', 'Mahmudul Karim', 'B-', 'BBA', 'Mohammadpur', 60, False),
-    ('20101007', 'Ayesha Siddiqua', 'A-', 'Law', 'Gulshan', None, False),
-    ('20101008', 'Imran Hossain', 'O+', 'CSE', 'Banani', 10, False),
+    ('20101006', 'Mahmudul Karim', 'B-', 'Business Administration', 'Mohammadpur', 60, False),
+    ('20101007', 'Ayesha Siddiqua', 'A-', 'Law and Human Rights', 'Gulshan', None, False),
+    ('20101008', 'Imran Hossain', 'O+', 'Computer Science and Engineering (CSE)', 'Banani', 10, False),
     ('20101009', 'Lamia Rahman', 'B+', 'English', 'Dhanmondi', 200, False),
-    ('20101010', 'Hidden Donor', 'AB-', 'Mathematics', 'Uttara', None, True),
+    ('20101010', 'Hidden Donor', 'AB-', 'Pharmacy', 'Uttara', None, True),
 )
 
 REQUESTS = (
@@ -85,9 +85,7 @@ class Command(BaseCommand):
                         'district': 'Dhaka',
                         'address': 'Demo road 1',
                         'second_phone': '01810000001' if uap_id == '20101001' else '',
-                        'recent_illness': False,
                         'recent_procedure': False,
-                        'pregnant_or_breastfeeding': False,
                         'blood_infection': False,
                         'health_answered_on': today,
                         'last_donation_date': last_donation_date,

@@ -4,9 +4,11 @@ import re
 import subprocess
 import sys
 from datetime import date, datetime, time, timedelta, timezone as dt_timezone
+from importlib import import_module
 from unittest.mock import patch
 from urllib.parse import quote
 
+from django.apps import apps
 from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.tokens import default_token_generator
@@ -522,8 +524,8 @@ class DonorFormsTests(TestCase):
             [
                 'blood_group', 'department', 'batch_name', 'area', 'date_of_birth',
                 'sex', 'weight_kg', 'district', 'address', 'second_phone',
-                'recent_illness', 'recent_procedure', 'pregnant_or_breastfeeding',
-                'blood_infection', 'consent', 'previous_donation',
+                'recent_procedure',
+                'blood_infection', 'previous_donation', 'consent',
             ],
         )
         self.assertFalse(form.fields['previous_donation'].required)
@@ -625,7 +627,7 @@ class DonorFormsTests(TestCase):
     def test_previous_donation_date_rejects_future_and_pre_2000_dates(self):
         base_data = {
             'blood_group': 'O+',
-            'department': 'CSE',
+            'department': 'Computer Science and Engineering (CSE)',
             'batch_name': '2026',
             'area': 'Dhanmondi',
             'date_of_birth': '2000-01-15',
@@ -633,9 +635,7 @@ class DonorFormsTests(TestCase):
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
-            'recent_illness': 'no',
             'recent_procedure': 'no',
-            'pregnant_or_breastfeeding': '',
             'blood_infection': 'no',
             'consent': 'on',
         }
@@ -657,7 +657,7 @@ class DonorFormsTests(TestCase):
     def profile_data():
         return {
             'blood_group': 'A+',
-            'department': 'CSE',
+            'department': 'Computer Science and Engineering (CSE)',
             'batch_name': '2025',
             'area': 'Dhanmondi',
             'date_of_birth': '2000-01-15',
@@ -665,9 +665,7 @@ class DonorFormsTests(TestCase):
             'weight_kg': '60',
             'district': 'Dhaka',
             'address': 'Test road',
-            'recent_illness': 'no',
             'recent_procedure': 'no',
-            'pregnant_or_breastfeeding': 'no',
             'blood_infection': 'no',
             'consent': 'on',
         }
@@ -755,9 +753,7 @@ class EmailVerificationTests(TestCase):
         profiles = DonorProfile.objects.filter(user__uap_id__startswith='201010')
         self.assertEqual(profiles.count(), 10)
         for profile in profiles:
-            self.assertFalse(profile.recent_illness)
             self.assertFalse(profile.recent_procedure)
-            self.assertFalse(profile.pregnant_or_breastfeeding)
             self.assertFalse(profile.blood_infection)
             self.assertEqual(profile.health_answered_on, timezone.localdate())
 
@@ -782,8 +778,7 @@ class EmailVerificationTests(TestCase):
         profile_admin = admin.site._registry[DonorProfile]
         private_fields = {
             'date_of_birth', 'sex', 'weight_kg', 'district', 'address',
-            'recent_illness', 'recent_procedure', 'pregnant_or_breastfeeding',
-            'blood_infection', 'health_answered_on',
+            'recent_procedure', 'blood_infection', 'health_answered_on',
         }
 
         self.assertTrue(private_fields.issubset(set(profile_admin.fields)))
@@ -1317,9 +1312,7 @@ class DonorViewsTests(TestCase):
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
-            'recent_illness': False,
             'recent_procedure': False,
-            'pregnant_or_breastfeeding': False,
             'blood_infection': False,
             'health_answered_on': timezone.localdate(),
         }
@@ -1663,7 +1656,7 @@ class DonorViewsTests(TestCase):
         response = self.client.post('/dashboard/', {
             'action': 'save_profile',
             'blood_group': 'AB+',
-            'department': 'Computer Science',
+            'department': 'Computer Science and Engineering (CSE)',
             'batch_name': '2026',
             'area': 'Gulshan',
             'date_of_birth': '2000-01-15',
@@ -1671,9 +1664,7 @@ class DonorViewsTests(TestCase):
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
-            'recent_illness': 'no',
             'recent_procedure': 'no',
-            'pregnant_or_breastfeeding': '',
             'blood_infection': 'no',
             'consent': 'on',
         })
@@ -1681,7 +1672,6 @@ class DonorViewsTests(TestCase):
         self.owner_profile.refresh_from_db()
         self.assertEqual(self.owner_profile.blood_group, 'AB+')
         self.assertEqual(self.owner_profile.health_answered_on, timezone.localdate())
-        self.assertFalse(self.owner_profile.pregnant_or_breastfeeding)
 
         today = timezone.localdate()
         response = self.client.post('/dashboard/', {
@@ -1705,7 +1695,7 @@ class DonorViewsTests(TestCase):
         response = self.client.post('/dashboard/', {
             'action': 'save_profile',
             'blood_group': 'O+',
-            'department': 'Medicine',
+            'department': 'Pharmacy',
             'batch_name': '2026',
             'area': 'Dhanmondi',
             'date_of_birth': '2000-01-15',
@@ -1713,9 +1703,7 @@ class DonorViewsTests(TestCase):
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
-            'recent_illness': 'no',
             'recent_procedure': 'no',
-            'pregnant_or_breastfeeding': '',
             'blood_infection': 'no',
             'consent': 'on',
             'previous_donation': previous_donation.isoformat(),
@@ -1805,7 +1793,7 @@ def make_user(uap_id, phone='01712345678'):
 def make_profile(user, blood_group='A+', **extra):
     profile_fields = {
         'blood_group': blood_group,
-        'department': 'CSE',
+        'department': 'Computer Science and Engineering (CSE)',
         'batch_name': '2025',
         'area': 'Dhanmondi',
         'date_of_birth': date(2000, 1, 1),
@@ -1813,9 +1801,7 @@ def make_profile(user, blood_group='A+', **extra):
         'weight_kg': 60,
         'district': 'Dhaka',
         'address': 'Test road',
-        'recent_illness': False,
         'recent_procedure': False,
-        'pregnant_or_breastfeeding': False,
         'blood_infection': False,
         'health_answered_on': timezone.localdate(),
     }
@@ -2103,153 +2089,95 @@ class DonorEligibilityTests(TestCase):
 class HealthQuestionTests(TestCase):
     def setUp(self):
         self.user = make_user('health-profile')
-        self.profile = make_profile(
-            self.user,
-            sex='female',
-            recent_illness=True,
-            recent_procedure=True,
-            pregnant_or_breastfeeding=True,
-            blood_infection=False,
-            health_answered_on=timezone.localdate(),
-        )
+        self.profile = make_profile(self.user, sex='female', recent_procedure=True)
 
-    def test_questions_have_no_defaults_and_saved_answers_prefill_except_illness(self):
+    def test_questions_have_no_defaults_and_saved_answers_prefill(self):
         new_form = DonorProfileForm()
-        for field in (
-            'recent_illness',
-            'recent_procedure',
-            'pregnant_or_breastfeeding',
-            'blood_infection',
-        ):
+        for field in ('recent_procedure', 'blood_infection'):
             self.assertFalse(new_form[field].value())
 
         saved_form = DonorProfileForm(instance=self.profile, user=self.user)
-        self.assertFalse(saved_form['recent_illness'].value())
         self.assertEqual(saved_form['recent_procedure'].value(), 'yes')
-        self.assertEqual(saved_form['pregnant_or_breastfeeding'].value(), 'yes')
         self.assertEqual(saved_form['blood_infection'].value(), 'no')
         self.assertFalse(saved_form['consent'].value())
+
+    def test_removed_questions_are_not_asked(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get('/dashboard/')
+
+        self.assertNotContains(response, 'pregnant')
+        self.assertNotContains(response, 'antibiotics')
 
     def test_health_radio_errors_are_linked_with_aria_describedby(self):
         self.client.force_login(self.user)
         data = self.health_form_data()
         data['action'] = 'save_profile'
-        data.pop('recent_illness')
+        data.pop('recent_procedure')
 
         response = self.client.post('/dashboard/', data)
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            'aria-describedby="id_recent_illness_helptext id_recent_illness_error"',
+            'aria-describedby="id_recent_procedure_helptext id_recent_procedure_error"',
         )
-        self.assertContains(response, 'id="id_recent_illness_error"')
+        self.assertContains(response, 'id="id_recent_procedure_error"')
 
-    def test_consent_and_female_pregnancy_answer_are_required(self):
-        data = self.health_form_data(sex='female', pregnant_or_breastfeeding='')
+    def test_consent_is_required(self):
+        data = self.health_form_data()
         data.pop('consent')
         form = DonorProfileForm(data=data, user=self.user)
 
         self.assertFalse(form.is_valid())
         self.assertIn('consent', form.errors)
-        self.assertIn('pregnant_or_breastfeeding', form.errors)
-
-    def test_male_may_leave_pregnancy_blank_and_it_saves_false(self):
-        form = DonorProfileForm(
-            data=self.health_form_data(sex='male', pregnant_or_breastfeeding=''),
-            user=self.user,
-        )
-
-        self.assertTrue(form.is_valid(), form.errors)
-        self.assertFalse(form.cleaned_data['pregnant_or_breastfeeding'])
 
     def test_each_health_answer_blocks_fit_with_its_reason(self):
         cases = (
-            ('recent_illness', 'Wait 2 weeks after a fever, cold or antibiotics.', 'male'),
-            ('recent_procedure', 'Wait after a recent tattoo, piercing or surgery.', 'male'),
-            ('pregnant_or_breastfeeding', 'Do not donate while pregnant or breastfeeding.', 'female'),
-            (
-                'blood_infection',
-                'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.',
-                'male',
-            ),
+            ('recent_procedure', 'Wait after a recent tattoo, piercing or surgery.'),
+            ('blood_infection', 'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.'),
         )
-        for index, (field, reason, sex) in enumerate(cases):
-            profile = make_profile(
-                make_user(f'health-block-{index}'),
-                sex=sex,
-                **{
-                    'recent_illness': False,
-                    'recent_procedure': False,
-                    'pregnant_or_breastfeeding': False,
-                    'blood_infection': False,
-                    field: True,
-                    'health_answered_on': timezone.localdate(),
-                },
-            )
+        for index, (field, reason) in enumerate(cases):
+            profile = make_profile(make_user(f'health-block-{index}'), **{field: True})
 
             with self.subTest(field=field):
                 self.assertIn(reason, profile.profile_problems())
                 self.assertFalse(profile.is_fit)
-
-    def test_recent_illness_unblocks_on_day_fourteen(self):
-        profile = make_profile(
-            make_user('health-illness-rest'),
-            recent_illness=True,
-            health_answered_on=timezone.localdate(),
-        )
-        self.assertFalse(profile.is_fit)
-
-        profile.health_answered_on = timezone.localdate() - timedelta(days=13)
-        self.assertFalse(profile.is_fit)
-        profile.health_answered_on = timezone.localdate() - timedelta(days=14)
-        self.assertTrue(profile.is_fit)
-        profile.save(update_fields=['health_answered_on'])
-        self.assertTrue(DonorProfile.objects.fit().filter(pk=profile.pk).exists())
+                self.assertFalse(DonorProfile.objects.fit().filter(pk=profile.pk).exists())
 
     def test_missing_answers_block_fit_and_are_not_public(self):
         profile = self.profile
         profile.health_answered_on = None
         profile.blood_infection = True
         profile.save(update_fields=['health_answered_on', 'blood_infection'])
+        reason = 'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.'
         self.assertIn('Answer the health questions.', profile.profile_problems())
-        self.assertIn(
-            'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.',
-            profile.profile_problems(),
-        )
+        self.assertIn(reason, profile.profile_problems())
         self.assertFalse(profile.is_fit)
 
         self.client.force_login(make_user('health-viewer'))
         for path in ('/search/', '/requests/', '/dashboard/'):
             with self.subTest(path=path):
-                self.assertNotContains(
-                    self.client.get(path),
-                    'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.',
-                )
+                self.assertNotContains(self.client.get(path), reason)
 
         self.client.force_login(self.user)
         response = self.client.get('/dashboard/')
         self.assertContains(response, 'Have you ever had hepatitis B, hepatitis C or HIV?')
-        self.assertContains(
-            response,
-            'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.',
-        )
+        self.assertContains(response, reason)
 
     @staticmethod
-    def health_form_data(sex='female', pregnant_or_breastfeeding='no'):
+    def health_form_data():
         return {
             'blood_group': 'A+',
-            'department': 'CSE',
+            'department': 'Computer Science and Engineering (CSE)',
             'batch_name': '2025',
             'area': 'Dhanmondi',
             'date_of_birth': '2000-01-15',
-            'sex': sex,
+            'sex': 'female',
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
-            'recent_illness': 'no',
             'recent_procedure': 'no',
-            'pregnant_or_breastfeeding': pregnant_or_breastfeeding,
             'blood_infection': 'no',
             'consent': 'on',
         }
@@ -2875,7 +2803,7 @@ class ModeratorAdminTests(TestCase):
         columns = admin.site.get_model_admin(DonorProfile).list_display
 
         self.assertFalse(
-            {'date_of_birth', 'weight_kg', 'recent_illness', 'blood_infection'} & set(columns)
+            {'date_of_birth', 'weight_kg', 'recent_procedure', 'blood_infection'} & set(columns)
         )
 
     def test_suspend_and_restore_skip_staff(self):
@@ -2939,7 +2867,7 @@ class EndToEndTests(TestCase):
             'action': 'save_profile', 'blood_group': 'B+', 'department': 'Pharmacy', 'batch_name': 'Batch 42',
             'area': 'Mohakhali', 'date_of_birth': '1999-03-04', 'sex': 'female', 'weight_kg': 63,
             'district': 'Sylhet', 'address': 'House 9, Secret Lane', 'second_phone': '01722222222',
-            'recent_illness': 'no', 'recent_procedure': 'no', 'pregnant_or_breastfeeding': 'no',
+            'recent_procedure': 'no',
             'blood_infection': 'no', 'consent': 'on',
         })
         self.assertTrue(DonorProfile.objects.listed().filter(user__uap_id='e2e-donor').exists())
@@ -3007,6 +2935,61 @@ class OldEmailAccountTests(TestCase):
         response = self.post(email='other@gmail.com')
 
         self.assertContains(response, 'Use your university email address')
+
+
+class DepartmentTests(TestCase):
+    def test_departments_are_the_eight_uap_ones_grouped_by_school(self):
+        field = DonorProfileForm().fields['department']
+        groups = [group for group, names in field.choices if group]
+        names = [value for value, _ in DonorProfile._meta.get_field('department').flatchoices]
+
+        self.assertEqual(len(names), 8)
+        self.assertIn('School of Engineering', groups)
+        self.assertIn('School of Medicine', groups)
+        self.assertFalse(field.valid_value('Mathematics'))
+
+    def test_old_department_names_are_converted(self):
+        migration = import_module('donors.migrations.0015_convert_department_names')
+        old = make_profile(make_user('dept-old'), department='Computer Science')
+        unknown = make_profile(make_user('dept-unknown'), department='Mathematics')
+
+        migration.convert(apps, None)
+
+        old.refresh_from_db()
+        unknown.refresh_from_db()
+        self.assertEqual(old.department, 'Computer Science and Engineering (CSE)')
+        self.assertEqual(unknown.department, 'Mathematics')
+
+
+class RequiredFieldTests(TestCase):
+    def assert_browser_checks(self, response):
+        html = response.content.decode()
+        form = html[html.index('Fields marked'):]
+        self.assertNotIn('novalidate', form[:form.index('</form>')])
+        self.assertIn('class="required-mark" aria-hidden="true"', form)
+
+    def test_sign_up_marks_and_requires_every_field(self):
+        response = self.client.get('/register/')
+
+        self.assert_browser_checks(response)
+        for name in ('uap_id', 'full_name', 'email', 'phone', 'password1', 'password2'):
+            self.assertRegex(response.content.decode(), rf'<input[^>]*name="{name}"[^>]*\brequired\b')
+
+    def test_donor_form_requires_all_but_the_optional_fields(self):
+        self.client.force_login(make_user('required-donor'))
+        response = self.client.get('/dashboard/')
+        html = response.content.decode()
+
+        self.assert_browser_checks(response)
+        for name in (
+            'blood_group', 'department', 'batch_name', 'area', 'date_of_birth', 'sex', 'weight_kg',
+            'district', 'address', 'recent_procedure', 'blood_infection', 'consent',
+        ):
+            with self.subTest(name=name):
+                self.assertRegex(html, rf'<(?:input|select)[^>]*name="{name}"[^>]*\brequired\b')
+        for name in ('second_phone', 'previous_donation'):
+            tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', html)[0]
+            self.assertNotRegex(tag, r'\brequired\b')
 
 
 class InfoPageTests(TestCase):
