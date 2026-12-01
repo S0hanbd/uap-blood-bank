@@ -92,7 +92,21 @@ For a daily 2 a.m. backup, add a cron job from the project directory. Replace `/
 0 2 * * * cd /path/to/app && mkdir -p backups && python -X utf8 manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e sessions -o "backups/bloodbank-$(date +\%Y\%m\%d).json"
 ```
 
-To restore into an empty database, run migrations first, then load the backup:
+For a large SQLite database, copying the file with SQLite's own backup is much faster than `dumpdata`:
+
+```bash
+python -c "import sqlite3; s = sqlite3.connect('db.sqlite3'); d = sqlite3.connect('backups/bloodbank.sqlite3'); s.backup(d)"
+```
+
+Use your `SQLITE_PATH` in place of `db.sqlite3`. To restore that copy, stop the site and put it back in place of the database file.
+
+Old login sessions are cleared at each deploy. On a server that runs for months, also run this daily:
+
+```cron
+30 2 * * * cd /path/to/app && DEBUG=False python manage.py clearsessions
+```
+
+To restore a `dumpdata` backup into an empty database, run migrations first, then load the backup:
 
 ```bash
 python manage.py migrate

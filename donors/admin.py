@@ -59,6 +59,7 @@ admin.site.register(User, DonorUserAdmin)
 
 @admin.register(DonorProfile)
 class DonorProfileAdmin(admin.ModelAdmin):
+    autocomplete_fields = ('user',)
     fields = (
         'user',
         'blood_group',
@@ -105,16 +106,23 @@ class DonorProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Donation)
 class DonationAdmin(admin.ModelAdmin):
+    autocomplete_fields = ('donor',)
     list_display = ('donor', 'date', 'location')
     search_fields = ('donor__user__full_name', 'donor__user__uap_id', 'location')
     list_select_related = ('donor__user',)
 
 
-admin.site.register(Confirmation)
+@admin.register(Confirmation)
+class ConfirmationAdmin(admin.ModelAdmin):
+    list_display = ('confirmer', 'donor', 'date')
+    list_select_related = ('confirmer', 'donor__user')
+    search_fields = ('confirmer__uap_id', 'donor__user__uap_id', 'donor__user__full_name')
+    autocomplete_fields = ('confirmer', 'donor')
 
 
 @admin.register(Report)
 class ReportAdmin(admin.ModelAdmin):
+    autocomplete_fields = ('reporter', 'donor', 'blood_request')
     list_display = ('__str__', 'reporter', 'created_at', 'resolved')
     list_filter = ('resolved',)
     search_fields = ('reason',)
@@ -123,6 +131,8 @@ class ReportAdmin(admin.ModelAdmin):
 
 @admin.register(BloodRequest)
 class BloodRequestAdmin(admin.ModelAdmin):
+    autocomplete_fields = ('requester',)
+    list_select_related = ('requester',)
     list_display = ('blood_group', 'hospital', 'area', 'needed_by', 'status', 'requester')
     list_filter = ('status', 'blood_group', 'area')
     search_fields = ('hospital', 'requester__uap_id', 'requester__full_name')

@@ -487,6 +487,7 @@ class BloodRequest(models.Model):
 
     class Meta:
         ordering = ['needed_by', models.F('needed_time').asc(nulls_last=True), '-created_at']
+        indexes = [models.Index(fields=['status', 'needed_by'], name='request_status_date_idx')]
 
     def __str__(self):
         return f'{self.blood_group} at {self.hospital} by {self.needed_by}'

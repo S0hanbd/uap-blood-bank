@@ -18,4 +18,5 @@ USER app
 
 EXPOSE 8000
 CMD python manage.py migrate --noinput && \
+    python manage.py clearsessions && \
     gunicorn Bloodseream.wsgi --bind 0.0.0.0:${PORT} --workers ${WEB_CONCURRENCY:-3} --access-logfile -

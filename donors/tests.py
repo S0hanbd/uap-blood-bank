@@ -3128,6 +3128,97 @@ class LongListTests(TestCase):
         self.assertNotContains(full, 'Show all 15 donations')
 
 
+class DonationPaddingTests(TestCase):
+    def setUp(self):
+        self.donor = make_profile(make_user('pad-user'), date_of_birth=date(2000, 1, 1))
+
+    def record(self, when):
+        form = DonationForm({'date': when, 'location': 'x'}, donor=self.donor)
+        if form.is_valid():
+            donation = form.save(commit=False)
+            donation.donor = self.donor
+            donation.save()
+            self.donor.refresh_from_db()
+        return form
+
+    def test_entries_must_be_a_rest_period_apart(self):
+        self.assertTrue(self.record(date(2020, 5, 5)).is_valid())
+        for close in (date(2020, 5, 5), date(2020, 5, 6), date(2020, 8, 2), date(2020, 2, 6)):
+            with self.subTest(close=close):
+                self.assertIn('date', self.record(close).errors)
+        self.assertTrue(self.record(date(2020, 8, 3)).is_valid())
+        self.assertTrue(self.record(date(2020, 2, 5)).is_valid())
+
+    def test_no_donation_before_the_donor_was_18(self):
+        self.assertIn('date', self.record(date(2017, 12, 31)).errors)
+        self.assertTrue(self.record(date(2018, 1, 1)).is_valid())
+
+    def test_joining_with_a_childhood_donation_is_refused(self):
+        data = {
+            'blood_group': 'A+', 'department': 'Pharmacy', 'batch_name': '2026', 'area': 'Dhanmondi',
+            'date_of_birth': '2000-01-01', 'sex': 'male', 'weight_kg': 60, 'district': 'Dhaka',
+            'address': 'Test road', 'recent_procedure': 'no', 'blood_infection': 'no', 'consent': 'on',
+            'previous_donation': '2015-06-01',
+        }
+
+        self.assertIn('previous_donation', DonorProfileForm(data=data).errors)
+
+
+class DeleteAndAdminCostTests(TestCase):
+    def donor_with_history(self, tag, count):
+        donor = make_profile(make_user(tag))
+        Donation.objects.bulk_create(
+            [Donation(donor=donor, date=date(2001, 1, 1) + timedelta(days=n)) for n in range(count)]
+        )
+        return donor
+
+    def test_deleting_an_account_does_not_query_per_donation(self):
+        donor = self.donor_with_history('delete-many', 80)
+
+        with CaptureQueriesContext(connection) as queries:
+            donor.user.delete()
+
+        self.assertLess(len(queries), 40)
+        self.assertFalse(Donation.objects.exists())
+
+    def test_deleting_single_or_bulk_donations_still_moves_the_last_date(self):
+        donor = self.donor_with_history('delete-some', 3)
+        Donation.objects.create(donor=donor, date=date(2020, 1, 1))
+        Donation.objects.filter(date=date(2020, 1, 1)).delete()
+        donor.refresh_from_db()
+        self.assertEqual(donor.last_donation_date, date(2001, 1, 3))
+        donor.donations.get(date=date(2001, 1, 3)).delete()
+        donor.refresh_from_db()
+        self.assertEqual(donor.last_donation_date, date(2001, 1, 2))
+
+    def test_admin_pages_do_not_load_every_donor(self):
+        moderator = User.objects.create_superuser(
+            'cost-admin', 'cost-admin@uap-bd.edu', 'safe-test-password', full_name='Admin', phone='01712345678',
+        )
+        donors = [make_profile(make_user(f'cost-{n}')) for n in range(30)]
+        report = Report.objects.create(reporter=moderator, donor=donors[0], reason='x')
+        for donor in donors:
+            create_confirmation(donor.user, donors[(donors.index(donor) + 1) % 30])
+        donation = Donation.objects.create(donor=donors[0])
+        self.client.force_login(moderator)
+
+        for url in (
+            f'/admin/donors/report/{report.pk}/change/',
+            f'/admin/donors/donation/{donation.pk}/change/',
+            f'/admin/donors/confirmation/{Confirmation.objects.first().pk}/change/',
+            '/admin/donors/confirmation/',
+        ):
+            with self.subTest(url=url), CaptureQueriesContext(connection) as queries:
+                self.assertEqual(self.client.get(url).status_code, 200)
+                self.assertLess(len(queries), 20)
+
+    def test_open_requests_have_an_index(self):
+        self.assertIn(
+            ['status', 'needed_by'],
+            [index.fields for index in BloodRequest._meta.indexes],
+        )
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):

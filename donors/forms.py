@@ -8,7 +8,15 @@ from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, Use
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
-from .models import DISTRICT_CHOICES, BloodRequest, DonorProfile, Donation, Report, User
+from .models import (
+    DISTRICT_CHOICES,
+    BloodRequest,
+    DonorProfile,
+    Donation,
+    Report,
+    User,
+    years_ago,
+)
 from .ratelimit import client_ip, make_key, release, reserve
 
 
@@ -278,6 +286,14 @@ class DonorProfileForm(forms.ModelForm):
                 raise forms.ValidationError('Use a number different from your main phone.')
         return second_phone
 
+    def clean(self):
+        cleaned_data = super().clean()
+        born = cleaned_data.get('date_of_birth')
+        donated = cleaned_data.get('previous_donation')
+        if born and donated and born > years_ago(donated, 18):
+            self.add_error('previous_donation', 'You must have been 18 or older on that date.')
+        return cleaned_data
+
     def clean_previous_donation(self):
         previous_donation = self.cleaned_data.get('previous_donation')
         if previous_donation is None:
@@ -312,6 +328,12 @@ class DonationForm(forms.ModelForm):
             raise forms.ValidationError('Donation date cannot be in the future.')
         if not self.donor.is_rested:
             raise forms.ValidationError('Donation date is within your rest period.')
+        if self.donor.date_of_birth and self.donor.date_of_birth > years_ago(donation_date, 18):
+            raise forms.ValidationError('You must have been 18 or older on that date.')
+        # older entries can be added, but never closer together than one rest period
+        rest = timedelta(days=self.donor.rest_days)
+        if self.donor.donations.filter(date__gt=donation_date - rest, date__lt=donation_date + rest).exists():
+            raise forms.ValidationError('You already have a donation recorded within one rest period of that date.')
 
         return donation_date
 
