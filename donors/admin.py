@@ -56,6 +56,11 @@ class DonorProfileAdmin(admin.ModelAdmin):
         'district',
         'address',
         'last_donation_date',
+        'recent_illness',
+        'recent_procedure',
+        'pregnant_or_breastfeeding',
+        'blood_infection',
+        'health_answered_on',
         'is_hidden',
     )
     list_display = ('user', 'blood_group', 'area', 'last_donation_date', 'is_hidden')

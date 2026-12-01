@@ -214,6 +214,7 @@ def dashboard(request):
                 previous_donation = profile_form.cleaned_data.get('previous_donation')
                 donor = profile_form.save(commit=False)
                 donor.user = request.user
+                donor.health_answered_on = timezone.localdate()
                 donor.save()
                 if previous_donation:
                     Donation.objects.create(

@@ -82,7 +82,11 @@
             {% if profile_form.non_field_errors %}<div class="form-errors" role="alert">{{ profile_form.non_field_errors }}</div>{% endif %}
             <div class="form-row">
                 {% for field in profile_form %}
-                    {% include '_field.html' %}
+                    {% if field.name == 'recent_illness' or field.name == 'recent_procedure' or field.name == 'pregnant_or_breastfeeding' or field.name == 'blood_infection' %}
+                        {% include '_yes_no.html' %}
+                    {% else %}
+                        {% include '_field.html' %}
+                    {% endif %}
                 {% endfor %}
             </div>
             <button class="button" type="submit">{% if donor %}Save details{% else %}Join the directory{% endif %}</button>

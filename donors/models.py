@@ -218,6 +218,13 @@ class DonorProfileQuerySet(models.QuerySet):
             weight_kg__gte=50,
             district__gt='',
             address__gt='',
+            health_answered_on__isnull=False,
+            recent_procedure=False,
+            pregnant_or_breastfeeding=False,
+            blood_infection=False,
+        ).filter(
+            Q(recent_illness=False)
+            | Q(health_answered_on__lte=today - timedelta(days=14))
         )
 
     def rested(self):
@@ -279,6 +286,11 @@ class DonorProfile(models.Model):
         default='',
         validators=PHONE_VALIDATORS,
     )
+    recent_illness = models.BooleanField(default=False)
+    recent_procedure = models.BooleanField(default=False)
+    pregnant_or_breastfeeding = models.BooleanField(default=False)
+    blood_infection = models.BooleanField(default=False)
+    health_answered_on = models.DateField(blank=True, null=True)
     last_donation_date = models.DateField(blank=True, null=True)
     is_hidden = models.BooleanField(default=False)
     objects = DonorProfileQuerySet.as_manager()
@@ -334,6 +346,21 @@ class DonorProfile(models.Model):
 
         if self.weight_kg is not None and self.weight_kg < 50:
             problems.append('Your weight must be at least 50 kg.')
+
+        if self.health_answered_on is None:
+            problems.append('Answer the health questions.')
+        if (
+            self.recent_illness
+            and self.health_answered_on is not None
+            and self.health_answered_on > timezone.localdate() - timedelta(days=14)
+        ):
+            problems.append('Wait 2 weeks after a fever, cold or antibiotics.')
+        if self.recent_procedure:
+            problems.append('Wait after a recent tattoo, piercing or surgery.')
+        if self.pregnant_or_breastfeeding:
+            problems.append('Do not donate while pregnant or breastfeeding.')
+        if self.blood_infection:
+            problems.append('A past hepatitis B, hepatitis C or HIV infection means you cannot donate.')
 
         return problems
 

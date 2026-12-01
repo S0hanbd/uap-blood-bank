@@ -10,6 +10,8 @@ A blood donor directory for the University of Asia Pacific community, built with
 - **Accounts**: register with a `@uap-bd.edu` email address, log in with UAP ID, reset passwords by email, and manage everything in `/admin/`.
 - **Help and policies**: `/help/` explains every feature and who can give blood. `/terms/` and `/privacy/` hold the terms of use and privacy notice, linked from the footer and the sign-up form. Set `CONTACT_EMAIL` to show a contact address on them.
 
+A doctor must approve the health questions before launch.
+
 All rules are enforced on the server, and the whole site works without JavaScript.
 
 ## Run locally

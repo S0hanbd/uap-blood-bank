@@ -239,6 +239,7 @@ class DonorFormsTests(TestCase):
             weight_kg=60,
             district='Dhaka',
             address='Test road',
+            health_answered_on=timezone.localdate(),
         )
 
     def test_registration_fields_and_validation(self):
@@ -507,7 +508,9 @@ class DonorFormsTests(TestCase):
             list(form.fields),
             [
                 'blood_group', 'department', 'batch_name', 'area', 'date_of_birth',
-                'sex', 'weight_kg', 'district', 'address', 'second_phone', 'previous_donation',
+                'sex', 'weight_kg', 'district', 'address', 'second_phone',
+                'recent_illness', 'recent_procedure', 'pregnant_or_breastfeeding',
+                'blood_infection', 'consent', 'previous_donation',
             ],
         )
         self.assertFalse(form.fields['previous_donation'].required)
@@ -617,6 +620,11 @@ class DonorFormsTests(TestCase):
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
+            'recent_illness': 'no',
+            'recent_procedure': 'no',
+            'pregnant_or_breastfeeding': '',
+            'blood_infection': 'no',
+            'consent': 'on',
         }
         invalid_dates = (
             date(1999, 12, 31),
@@ -644,6 +652,11 @@ class DonorFormsTests(TestCase):
             'weight_kg': '60',
             'district': 'Dhaka',
             'address': 'Test road',
+            'recent_illness': 'no',
+            'recent_procedure': 'no',
+            'pregnant_or_breastfeeding': 'no',
+            'blood_infection': 'no',
+            'consent': 'on',
         }
 
     def test_donation_form_rejects_future_date_and_cooldown(self):
@@ -726,6 +739,14 @@ class EmailVerificationTests(TestCase):
             DonorProfile.objects.get(user__uap_id='20101002').second_phone,
             '',
         )
+        profiles = DonorProfile.objects.filter(user__uap_id__startswith='201010')
+        self.assertEqual(profiles.count(), 10)
+        for profile in profiles:
+            self.assertFalse(profile.recent_illness)
+            self.assertFalse(profile.recent_procedure)
+            self.assertFalse(profile.pregnant_or_breastfeeding)
+            self.assertFalse(profile.blood_infection)
+            self.assertEqual(profile.health_answered_on, timezone.localdate())
 
     def test_admin_shows_email_verification_in_forms_and_list(self):
         user_admin = admin.site._registry[User]
@@ -746,10 +767,15 @@ class EmailVerificationTests(TestCase):
 
     def test_personal_details_are_in_profile_change_form_not_admin_list(self):
         profile_admin = admin.site._registry[DonorProfile]
-        private_fields = {'date_of_birth', 'sex', 'weight_kg', 'district', 'address'}
+        private_fields = {
+            'date_of_birth', 'sex', 'weight_kg', 'district', 'address',
+            'recent_illness', 'recent_procedure', 'pregnant_or_breastfeeding',
+            'blood_infection', 'health_answered_on',
+        }
 
         self.assertTrue(private_fields.issubset(set(profile_admin.fields)))
         self.assertFalse(private_fields.intersection(profile_admin.list_display))
+        self.assertNotIn('consent', {field.name for field in DonorProfile._meta.fields})
 
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
@@ -800,6 +826,7 @@ class EmailConfirmationLinkTests(TestCase):
             weight_kg=60,
             district='Dhaka',
             address='Test road',
+            health_answered_on=timezone.localdate(),
         )
         self.assertContains(self.client.get('/search/'), donor.phone)
 
@@ -936,6 +963,7 @@ class ConfirmationTests(TestCase):
             weight_kg=60,
             district='Dhaka',
             address='Test road',
+            health_answered_on=timezone.localdate(),
         )
 
     def test_confirmation_rejects_self_confirmation(self):
@@ -950,6 +978,7 @@ class ConfirmationTests(TestCase):
             weight_kg=60,
             district='Dhaka',
             address='Test road',
+            health_answered_on=timezone.localdate(),
         )
 
         with self.assertRaises(ValidationError):
@@ -1275,6 +1304,11 @@ class DonorViewsTests(TestCase):
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
+            'recent_illness': False,
+            'recent_procedure': False,
+            'pregnant_or_breastfeeding': False,
+            'blood_infection': False,
+            'health_answered_on': timezone.localdate(),
         }
         profile_fields.update(extra_fields)
         return DonorProfile.objects.create(user=user, **profile_fields)
@@ -1618,10 +1652,17 @@ class DonorViewsTests(TestCase):
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
+            'recent_illness': 'no',
+            'recent_procedure': 'no',
+            'pregnant_or_breastfeeding': '',
+            'blood_infection': 'no',
+            'consent': 'on',
         })
         self.assertRedirects(response, '/dashboard/')
         self.owner_profile.refresh_from_db()
         self.assertEqual(self.owner_profile.blood_group, 'AB+')
+        self.assertEqual(self.owner_profile.health_answered_on, timezone.localdate())
+        self.assertFalse(self.owner_profile.pregnant_or_breastfeeding)
 
         today = timezone.localdate()
         response = self.client.post('/dashboard/', {
@@ -1653,6 +1694,11 @@ class DonorViewsTests(TestCase):
             'weight_kg': 60,
             'district': 'Dhaka',
             'address': 'Test road',
+            'recent_illness': 'no',
+            'recent_procedure': 'no',
+            'pregnant_or_breastfeeding': '',
+            'blood_infection': 'no',
+            'consent': 'on',
             'previous_donation': previous_donation.isoformat(),
         })
 
@@ -1748,6 +1794,11 @@ def make_profile(user, blood_group='A+', **extra):
         'weight_kg': 60,
         'district': 'Dhaka',
         'address': 'Test road',
+        'recent_illness': False,
+        'recent_procedure': False,
+        'pregnant_or_breastfeeding': False,
+        'blood_infection': False,
+        'health_answered_on': timezone.localdate(),
     }
     profile_fields.update(extra)
     return DonorProfile.objects.create(user=user, **profile_fields)
@@ -2028,6 +2079,161 @@ class DonorEligibilityTests(TestCase):
             return self.today.replace(year=self.today.year - years)
         except ValueError:
             return self.today.replace(year=self.today.year - years, day=28)
+
+
+class HealthQuestionTests(TestCase):
+    def setUp(self):
+        self.user = make_user('health-profile')
+        self.profile = make_profile(
+            self.user,
+            sex='female',
+            recent_illness=True,
+            recent_procedure=True,
+            pregnant_or_breastfeeding=True,
+            blood_infection=False,
+            health_answered_on=timezone.localdate(),
+        )
+
+    def test_questions_have_no_defaults_and_saved_answers_prefill_except_illness(self):
+        new_form = DonorProfileForm()
+        for field in (
+            'recent_illness',
+            'recent_procedure',
+            'pregnant_or_breastfeeding',
+            'blood_infection',
+        ):
+            self.assertFalse(new_form[field].value())
+
+        saved_form = DonorProfileForm(instance=self.profile, user=self.user)
+        self.assertFalse(saved_form['recent_illness'].value())
+        self.assertEqual(saved_form['recent_procedure'].value(), 'yes')
+        self.assertEqual(saved_form['pregnant_or_breastfeeding'].value(), 'yes')
+        self.assertEqual(saved_form['blood_infection'].value(), 'no')
+        self.assertFalse(saved_form['consent'].value())
+
+    def test_health_radio_errors_are_linked_with_aria_describedby(self):
+        self.client.force_login(self.user)
+        data = self.health_form_data()
+        data['action'] = 'save_profile'
+        data.pop('recent_illness')
+
+        response = self.client.post('/dashboard/', data)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            'aria-describedby="id_recent_illness_helptext id_recent_illness_error"',
+        )
+        self.assertContains(response, 'id="id_recent_illness_error"')
+
+    def test_consent_and_female_pregnancy_answer_are_required(self):
+        data = self.health_form_data(sex='female', pregnant_or_breastfeeding='')
+        data.pop('consent')
+        form = DonorProfileForm(data=data, user=self.user)
+
+        self.assertFalse(form.is_valid())
+        self.assertIn('consent', form.errors)
+        self.assertIn('pregnant_or_breastfeeding', form.errors)
+
+    def test_male_may_leave_pregnancy_blank_and_it_saves_false(self):
+        form = DonorProfileForm(
+            data=self.health_form_data(sex='male', pregnant_or_breastfeeding=''),
+            user=self.user,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertFalse(form.cleaned_data['pregnant_or_breastfeeding'])
+
+    def test_each_health_answer_blocks_fit_with_its_reason(self):
+        cases = (
+            ('recent_illness', 'Wait 2 weeks after a fever, cold or antibiotics.', 'male'),
+            ('recent_procedure', 'Wait after a recent tattoo, piercing or surgery.', 'male'),
+            ('pregnant_or_breastfeeding', 'Do not donate while pregnant or breastfeeding.', 'female'),
+            (
+                'blood_infection',
+                'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.',
+                'male',
+            ),
+        )
+        for index, (field, reason, sex) in enumerate(cases):
+            profile = make_profile(
+                make_user(f'health-block-{index}'),
+                sex=sex,
+                **{
+                    'recent_illness': False,
+                    'recent_procedure': False,
+                    'pregnant_or_breastfeeding': False,
+                    'blood_infection': False,
+                    field: True,
+                    'health_answered_on': timezone.localdate(),
+                },
+            )
+
+            with self.subTest(field=field):
+                self.assertIn(reason, profile.profile_problems())
+                self.assertFalse(profile.is_fit)
+
+    def test_recent_illness_unblocks_on_day_fourteen(self):
+        profile = make_profile(
+            make_user('health-illness-rest'),
+            recent_illness=True,
+            health_answered_on=timezone.localdate(),
+        )
+        self.assertFalse(profile.is_fit)
+
+        profile.health_answered_on = timezone.localdate() - timedelta(days=13)
+        self.assertFalse(profile.is_fit)
+        profile.health_answered_on = timezone.localdate() - timedelta(days=14)
+        self.assertTrue(profile.is_fit)
+        profile.save(update_fields=['health_answered_on'])
+        self.assertTrue(DonorProfile.objects.fit().filter(pk=profile.pk).exists())
+
+    def test_missing_answers_block_fit_and_are_not_public(self):
+        profile = self.profile
+        profile.health_answered_on = None
+        profile.blood_infection = True
+        profile.save(update_fields=['health_answered_on', 'blood_infection'])
+        self.assertIn('Answer the health questions.', profile.profile_problems())
+        self.assertIn(
+            'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.',
+            profile.profile_problems(),
+        )
+        self.assertFalse(profile.is_fit)
+
+        self.client.force_login(make_user('health-viewer'))
+        for path in ('/search/', '/requests/', '/dashboard/'):
+            with self.subTest(path=path):
+                self.assertNotContains(
+                    self.client.get(path),
+                    'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.',
+                )
+
+        self.client.force_login(self.user)
+        response = self.client.get('/dashboard/')
+        self.assertContains(response, 'Have you ever had hepatitis B, hepatitis C or HIV?')
+        self.assertContains(
+            response,
+            'A past hepatitis B, hepatitis C or HIV infection means you cannot donate.',
+        )
+
+    @staticmethod
+    def health_form_data(sex='female', pregnant_or_breastfeeding='no'):
+        return {
+            'blood_group': 'A+',
+            'department': 'CSE',
+            'batch_name': '2025',
+            'area': 'Dhanmondi',
+            'date_of_birth': '2000-01-15',
+            'sex': sex,
+            'weight_kg': 60,
+            'district': 'Dhaka',
+            'address': 'Test road',
+            'recent_illness': 'no',
+            'recent_procedure': 'no',
+            'pregnant_or_breastfeeding': pregnant_or_breastfeeding,
+            'blood_infection': 'no',
+            'consent': 'on',
+        }
 
 
 class DonationHistoryTests(TestCase):
