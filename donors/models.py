@@ -554,12 +554,17 @@ class Report(models.Model):
         return f'Report #{self.pk} about {self.donor or self.blood_request}'
 
 
+def lock_user(user):
+    """Inside a transaction: make this member's other requests wait until it ends."""
+    User.objects.select_for_update().get(pk=user.pk)
+
+
 def create_confirmation(confirmer, donor):
     confirmation_date = timezone.localdate()
 
     try:
         with transaction.atomic():
-            User.objects.select_for_update().get(pk=confirmer.pk)
+            lock_user(confirmer)
 
             if donor.user_id == confirmer.pk:
                 raise ValidationError('You cannot confirm yourself.')

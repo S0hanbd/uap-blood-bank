@@ -8,7 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core import signing
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import BooleanField, Case, Count, F, Q, Value, When
 from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
@@ -35,9 +35,10 @@ from .models import (
     User,
     can_donate_to,
     create_confirmation,
+    lock_user,
     rested_condition,
 )
-from .ratelimit import make_key, over_limit, record
+from .ratelimit import make_key, reserve
 
 
 def home(request):
@@ -138,7 +139,16 @@ def register(request):
 
     form = RegisterForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        user = form.save()
+        # Hash the password before the transaction, so the write lock is held only briefly.
+        user = form.save(commit=False)
+        try:
+            with transaction.atomic():
+                user.save()
+        except IntegrityError:
+            # The same sign-up arrived twice at once; checking again names the taken field.
+            form = RegisterForm(request.POST)
+            form.is_valid()
+            return render(request, 'donors/register.html', {'form': form})
         login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         if send_confirmation(request, user):
             messages.success(request, 'Your account has been created. Check your email to confirm it.')
@@ -192,13 +202,11 @@ def confirm_email_resend(request):
     key = make_key('confirm-email-resend', request.user.pk)
     if request.user.email_verified:
         messages.error(request, 'Your email is already confirmed.')
-    elif over_limit(key, 3):
+    elif not reserve(key, 3, 60 * 60):
         messages.error(request, 'You asked for a link recently. Try again in an hour.')
     elif send_confirmation(request, request.user):
-        record(key, 60 * 60)
         messages.success(request, 'A confirmation link has been sent to your email.')
     else:
-        record(key, 60 * 60)
         messages.error(request, "We couldn't send the email. Try again from your profile page.")
     return redirect('dashboard')
 
@@ -216,25 +224,28 @@ def dashboard(request):
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'save_profile':
-            profile_form = DonorProfileForm(
-                request.POST,
-                instance=donor,
-                user=request.user,
-            )
-            if profile_form.is_valid():
-                previous_donation = profile_form.cleaned_data.get('previous_donation')
-                donor = profile_form.save(commit=False)
-                donor.user = request.user
-                donor.health_answered_on = timezone.localdate()
-                donor.save()
-                if previous_donation:
-                    Donation.objects.create(
-                        donor=donor,
-                        date=previous_donation,
-                        location='Reported when joining',
-                    )
-                messages.success(request, 'Your donor profile has been saved.')
-                return redirect('dashboard')
+            with transaction.atomic():
+                lock_user(request.user)
+                donor = DonorProfile.objects.filter(user=request.user).first()
+                profile_form = DonorProfileForm(
+                    request.POST,
+                    instance=donor,
+                    user=request.user,
+                )
+                if profile_form.is_valid():
+                    previous_donation = profile_form.cleaned_data.get('previous_donation')
+                    donor = profile_form.save(commit=False)
+                    donor.user = request.user
+                    donor.health_answered_on = timezone.localdate()
+                    donor.save()
+                    if previous_donation:
+                        Donation.objects.create(
+                            donor=donor,
+                            date=previous_donation,
+                            location='Reported when joining',
+                        )
+                    messages.success(request, 'Your donor profile has been saved.')
+                    return redirect('dashboard')
         elif action == 'record_donation':
             if donor is None:
                 messages.error(request, 'Create a donor profile before recording a donation.')
@@ -303,10 +314,9 @@ def account(request):
             messages.success(request, 'Your account details were saved.')
         else:
             key = make_key('confirm-email-resend', user.pk)
-            if over_limit(key, 3):
+            if not reserve(key, 3, 60 * 60):
                 messages.error(request, 'You asked for a link recently. Try again in an hour.')
             else:
-                record(key, 60 * 60)
                 if send_confirmation(request, user):
                     messages.success(request, 'Your account details were saved. Check your new email to confirm it.')
                 else:
@@ -353,7 +363,7 @@ def _report(request, target, back, **context):
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             # Locking the reporter stops a double click from sending two reports.
-            User.objects.select_for_update().get(pk=request.user.pk)
+            lock_user(request.user)
             if Report.objects.filter(
                 reporter=request.user,
                 created_at__date=timezone.localdate(),
@@ -426,12 +436,15 @@ def request_create(request):
             'needed_by': timezone.localdate(),
         },
     )
-    if request.method == 'POST' and form.is_valid():
-        blood_request = form.save(commit=False)
-        blood_request.requester = request.user
-        blood_request.save()
-        messages.success(request, 'Your request is posted. Donors who match can now see it.')
-        return redirect('request_detail', blood_request.pk)
+    if request.method == 'POST':
+        with transaction.atomic():
+            lock_user(request.user)
+            if form.is_valid():
+                blood_request = form.save(commit=False)
+                blood_request.requester = request.user
+                blood_request.save()
+                messages.success(request, 'Your request is posted. Donors who match can now see it.')
+                return redirect('request_detail', blood_request.pk)
     return render(request, 'donors/request_form.html', {'form': form})
 
 
@@ -448,10 +461,13 @@ def request_edit(request, request_id):
         return redirect('dashboard')
 
     form = BloodRequestForm(request.POST or None, instance=blood_request, user=request.user)
-    if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(request, 'Your request is updated.')
-        return redirect('request_detail', blood_request.pk)
+    if request.method == 'POST':
+        with transaction.atomic():
+            lock_user(request.user)
+            if form.is_valid():
+                form.save()
+                messages.success(request, 'Your request is updated.')
+                return redirect('request_detail', blood_request.pk)
     return render(request, 'donors/request_form.html', {'form': form, 'editing': True})
 
 

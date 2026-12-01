@@ -25,7 +25,7 @@ from django.utils.http import urlsafe_base64_encode
 
 from .forms import AccountForm, DonationForm, DonorProfileForm, RegisterForm, SearchForm
 from .models import Confirmation, Donation, DonorProfile, Report, User, create_confirmation
-from .ratelimit import client_ip, make_key, over_limit, record
+from .ratelimit import client_ip, make_key, over_limit, record, release, reserve
 
 
 class SettingsSecurityTests(TestCase):
@@ -3021,6 +3021,67 @@ class DistrictSearchTests(TestCase):
         for typed in ('Atlantis', 'Dhak', ''):
             with self.subTest(typed=typed):
                 self.assertIn('district', DonorProfileForm(data=self.data(typed)).errors)
+
+
+class BusySiteTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_settings_survive_busy_moments_and_a_silent_mail_server(self):
+        code = (
+            "import Bloodseream.settings as s; "
+            "print(s.MAILERS['default']['OPTIONS']['timeout'], s.DATABASES['default']['OPTIONS'], "
+            "s.CACHES['default']['OPTIONS']['MAX_ENTRIES'])"
+        )
+        env = {**os.environ, 'DEBUG': 'True', 'EMAIL_HOST': 'smtp.example.com'}
+        env.pop('DATABASE_URL', None)
+        output = subprocess.run(
+            [sys.executable, '-c', code], cwd=settings.BASE_DIR, env=env, capture_output=True, text=True, check=True,
+        ).stdout
+
+        self.assertEqual(output.strip(), "10 {'transaction_mode': 'IMMEDIATE', 'timeout': 20} 100000")
+
+    def test_a_lock_survives_hundreds_of_other_entries(self):
+        locked = make_key('login-user-ip', 'victim')
+        for _ in range(5):
+            record(locked, 900)
+        for number in range(400):
+            record(make_key('login-user-ip', f'other-{number}'), 900)
+
+        self.assertTrue(over_limit(locked, 5))
+
+    def test_attempts_are_reserved_up_to_the_limit_and_can_be_given_back(self):
+        key = make_key('test', 'reserve')
+
+        self.assertEqual([reserve(key, 2, 60) for _ in range(3)], [True, True, False])
+        release(key, 60)
+        self.assertTrue(reserve(key, 2, 60))
+
+    def test_successful_logins_do_not_use_up_the_limit(self):
+        user = make_user('busy-login')
+
+        for _ in range(8):
+            self.assertTrue(self.client.login(username=user.uap_id, password='safe-test-password'))
+            self.client.logout()
+            response = self.client.post('/login/', {'username': user.uap_id, 'password': 'safe-test-password'})
+            self.assertEqual(response.status_code, 302)
+            self.client.logout()
+
+    def test_a_sign_up_that_lands_twice_shows_the_form_instead_of_crashing(self):
+        original = RegisterForm.save
+
+        def someone_got_there_first(form, *args, **kwargs):
+            make_user('twice').__class__.objects.filter(uap_id='twice').update(email='twice@uap-bd.edu')
+            return original(form, *args, **kwargs)
+
+        with patch.object(RegisterForm, 'save', someone_got_there_first):
+            response = self.client.post('/register/', {
+                'uap_id': 'twice', 'full_name': 'Twice', 'email': 'twice@uap-bd.edu', 'phone': '01712345678',
+                'password1': 'abcdefgh', 'password2': 'abcdefgh',
+            })
+
+        self.assertContains(response, 'This UAP ID is already registered.')
+        self.assertEqual(User.objects.filter(uap_id='twice').count(), 1)
 
 
 class InfoPageTests(TestCase):

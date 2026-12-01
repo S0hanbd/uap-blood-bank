@@ -117,6 +117,9 @@ else:
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
             'NAME': os.environ.get('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
+            # Take the write lock when a transaction starts, so a busy moment waits
+            # its turn instead of failing with "database is locked".
+            'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
         }
     }
 
@@ -124,6 +127,8 @@ CACHES = {
     'default': {
         'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
         'LOCATION': 'django_cache',
+        # The default of 300 let a busy day push login and email locks out of the table.
+        'OPTIONS': {'MAX_ENTRIES': 100_000},
     },
 }
 
@@ -193,6 +198,8 @@ if os.environ.get('EMAIL_HOST'):
                 'username': os.environ.get('EMAIL_HOST_USER', ''),
                 'password': os.environ.get('EMAIL_HOST_PASSWORD', ''),
                 'use_tls': env_bool('EMAIL_USE_TLS', True),
+                # A mail server that stops answering must not hold a worker for ever.
+                'timeout': 10,
             },
         },
     }

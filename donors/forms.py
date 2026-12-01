@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
 from .models import DISTRICT_CHOICES, BloodRequest, DonorProfile, Donation, Report, User
-from .ratelimit import client_ip, make_key, over_limit, record
+from .ratelimit import client_ip, make_key, release, reserve
 
 
 YES_NO_CHOICES = (
@@ -65,15 +65,21 @@ class RateLimitMixin:
         ip_key = make_key('login-ip', ip_address)
 
         # shortcut: guessing from many different IP addresses is not limited.
-        if over_limit(user_key, 5) or over_limit(ip_key, 100):
-            raise forms.ValidationError('Too many attempts. Try again in 15 minutes.')
+        window = 15 * 60
+        taken = []
+        # The attempt is counted before the password is checked, so simultaneous guesses
+        # cannot all pass the check first.
+        for key, limit in ((user_key, 5), (ip_key, 100)):
+            if not reserve(key, limit, window):
+                for earlier in taken:
+                    release(earlier, window)
+                raise forms.ValidationError('Too many attempts. Try again in 15 minutes.')
+            taken.append(key)
 
-        try:
-            return super().clean()
-        except forms.ValidationError:
-            record(user_key, 15 * 60)
-            record(ip_key, 15 * 60)
-            raise
+        cleaned_data = super().clean()  # a wrong password raises here and stays counted
+        for key in taken:
+            release(key, window)
+        return cleaned_data
 
 
 class LoginForm(RateLimitMixin, AuthenticationForm):
@@ -91,11 +97,11 @@ class RateLimitedPasswordResetForm(PasswordResetForm):
         email_key = make_key('password-reset-email', email)
         ip_key = make_key('password-reset-ip', ip_address)
 
-        if over_limit(email_key, 3) or over_limit(ip_key, 10):
+        if not reserve(email_key, 3, 60 * 60):
             return
-
-        record(email_key, 60 * 60)
-        record(ip_key, 60 * 60)
+        if not reserve(ip_key, 10, 60 * 60):
+            release(email_key, 60 * 60)
+            return
         return super().save(**kwargs)
 
 
