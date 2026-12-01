@@ -3,7 +3,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import timedelta
+from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.conf import settings
@@ -1357,6 +1357,39 @@ class DonorViewsTests(TestCase):
         self.assertEqual(self.owner_profile.last_donation_date, today)
         self.assertTrue(Donation.objects.filter(donor=self.owner_profile, date=today).exists())
 
+    def test_dashboard_can_remove_an_own_donation_and_recalculate_the_latest_date(self):
+        earlier = Donation.objects.create(
+            donor=self.owner_profile,
+            date=timezone.localdate() - timedelta(days=180),
+        )
+        later = Donation.objects.create(
+            donor=self.owner_profile,
+            date=timezone.localdate() - timedelta(days=100),
+        )
+        self.client.force_login(self.owner)
+
+        response = self.client.post('/dashboard/', {
+            'action': 'remove_donation',
+            'donation_id': later.pk,
+        })
+
+        self.assertRedirects(response, '/dashboard/')
+        self.assertFalse(Donation.objects.filter(pk=later.pk).exists())
+        self.owner_profile.refresh_from_db()
+        self.assertEqual(self.owner_profile.last_donation_date, earlier.date)
+
+    def test_dashboard_cannot_remove_another_users_donation(self):
+        donation = Donation.objects.create(donor=self.other_profile)
+        self.client.force_login(self.owner)
+
+        response = self.client.post('/dashboard/', {
+            'action': 'remove_donation',
+            'donation_id': donation.pk,
+        })
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Donation.objects.filter(pk=donation.pk).exists())
+
     def test_dashboard_can_toggle_donor_visibility(self):
         self.client.force_login(self.owner)
 
@@ -1509,6 +1542,44 @@ class UserAndProfileTests(TestCase):
         self.assertEqual((profile.days_until_eligible, profile.cooldown_percent), (0, 100))
         profile.last_donation_date = timezone.localdate() - timedelta(days=30)
         self.assertEqual((profile.days_until_eligible, profile.cooldown_percent), (60, 33))
+
+
+class DonationHistoryTests(TestCase):
+    def setUp(self):
+        self.profile = make_profile(make_user('donation-history'))
+
+    def test_saving_and_bulk_deleting_donations_recalculates_latest_date(self):
+        first_date = date(2020, 1, 1)
+        latest_date = date(2021, 1, 1)
+        first = Donation.objects.create(donor=self.profile, date=first_date)
+        latest = Donation.objects.create(donor=self.profile, date=latest_date)
+
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.last_donation_date, latest_date)
+
+        latest.delete()
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.last_donation_date, first_date)
+
+        Donation.objects.filter(pk=first.pk).delete()
+        self.profile.refresh_from_db()
+        self.assertIsNone(self.profile.last_donation_date)
+
+    def test_historical_donation_before_2000_is_accepted_by_the_model(self):
+        historical_date = date(1901, 1, 1)
+        Donation.objects.create(donor=self.profile, date=historical_date)
+
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.last_donation_date, historical_date)
+
+    def test_donation_form_rejects_dates_before_2000(self):
+        form = DonationForm(
+            data={'date': '1999-12-31', 'location': 'UAP'},
+            donor=self.profile,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors['date'], ['Enter a date from 2000 onwards.'])
 
 
 class CompatibleSearchAndHomeTests(TestCase):

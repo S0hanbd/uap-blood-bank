@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 import re
 
 from django import forms
@@ -159,6 +159,8 @@ class DonationForm(forms.ModelForm):
         donation_date = self.cleaned_data['date']
         today = timezone.localdate()
 
+        if donation_date < date(2000, 1, 1):
+            raise forms.ValidationError('Enter a date from 2000 onwards.')
         if donation_date > today:
             raise forms.ValidationError('Donation date cannot be in the future.')
         if not self.donor.is_eligible:

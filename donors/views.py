@@ -217,10 +217,17 @@ def dashboard(request):
                     donation = donation_form.save(commit=False)
                     donation.donor = donor
                     donation.save()
-                    donor.last_donation_date = donation.date
-                    donor.save(update_fields=['last_donation_date'])
                     messages.success(request, 'Your donation has been recorded.')
                     return redirect('dashboard')
+        elif action == 'remove_donation':
+            donation = get_object_or_404(
+                Donation,
+                pk=request.POST.get('donation_id'),
+                donor=donor,
+            )
+            donation.delete()
+            messages.success(request, 'The donation entry has been removed.')
+            return redirect('dashboard')
         elif action == 'toggle_visibility' and donor is not None:
             donor.is_hidden = not donor.is_hidden
             donor.save(update_fields=['is_hidden'])

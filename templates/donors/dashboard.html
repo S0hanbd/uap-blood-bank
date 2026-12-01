@@ -112,9 +112,19 @@
 
             <h3 style="margin-top: 1.75rem">Donation history</h3>
             {% if donations %}
+                <p class="muted">Remove only an entry you added by mistake.</p>
                 <ul class="history">
                     {% for donation in donations %}
-                        <li><strong>{{ donation.date|date:'M j, Y' }}</strong><span class="muted">{{ donation.location }}</span></li>
+                        <li>
+                            <strong>{{ donation.date|date:'M j, Y' }}</strong>
+                            <span class="muted">{{ donation.location }}</span>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="remove_donation">
+                                <input type="hidden" name="donation_id" value="{{ donation.pk }}">
+                                <button class="button button-small button-outline" type="submit">Remove donation</button>
+                            </form>
+                        </li>
                     {% endfor %}
                 </ul>
             {% else %}
