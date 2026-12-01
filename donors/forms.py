@@ -336,7 +336,7 @@ class BloodRequestForm(forms.ModelForm):
 
     class Meta:
         model = BloodRequest
-        fields = ('blood_group', 'units', 'hospital', 'area', 'needed_by', 'contact_phone', 'note')
+        fields = ('blood_group', 'component', 'units', 'hospital', 'area', 'needed_by', 'contact_phone', 'note')
         labels = {'note': 'Details (optional)'}
         help_texts = {'note': 'Only confirmed members see this.'}
         field_classes = {'contact_phone': PhoneField}
@@ -361,7 +361,7 @@ class BloodRequestForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        fields = ('blood_group', 'hospital', 'needed_by')
+        fields = ('blood_group', 'component', 'hospital', 'needed_by')
         if self.user is None or any(field not in cleaned_data for field in fields):
             return cleaned_data
 
@@ -374,6 +374,7 @@ class BloodRequestForm(forms.ModelForm):
 
         if active_requests.filter(
             blood_group=cleaned_data['blood_group'],
+            component=cleaned_data['component'],
             hospital__iexact=cleaned_data['hospital'],
             needed_by=cleaned_data['needed_by'],
         ).exists():

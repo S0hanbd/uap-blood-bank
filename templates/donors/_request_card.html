@@ -14,7 +14,8 @@
         {% endif %}
         <dl>
             <dt>Area</dt><dd>{{ blood_request.area }}</dd>
-            <dt>Donors</dt><dd>{{ blood_request.compatible_groups|join:", " }}</dd>
+            <dt>Need</dt><dd>{{ blood_request.get_component_display }}</dd>
+            <dt>Donors</dt><dd>{% if blood_request.component == 'whole' %}{{ blood_request.compatible_groups|join:", " }}{% else %}Ask the hospital which groups can donate{% endif %}</dd>
             {% if user.can_see_contacts %}
                 <dt>Contact</dt><dd>{{ blood_request.requester.full_name }}, <a href="tel:{{ blood_request.contact_phone }}">{{ blood_request.contact_phone }}</a></dd>
             {% endif %}

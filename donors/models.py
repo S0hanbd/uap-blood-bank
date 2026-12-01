@@ -441,6 +441,12 @@ class BloodRequest(models.Model):
         (FULFILLED, 'Fulfilled'),
         (CANCELLED, 'Cancelled'),
     ]
+    WHOLE = 'whole'
+    COMPONENT_CHOICES = [
+        (WHOLE, 'Whole blood or red cells'),
+        ('platelets', 'Platelets'),
+        ('plasma', 'Plasma'),
+    ]
 
     requester = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -448,6 +454,7 @@ class BloodRequest(models.Model):
         related_name='blood_requests',
     )
     blood_group = models.CharField(_('patient blood group'), max_length=3, choices=BLOOD_GROUP_CHOICES)
+    component = models.CharField(_('blood component'), max_length=10, choices=COMPONENT_CHOICES, default=WHOLE)
     units = models.PositiveSmallIntegerField(
         _('bags needed'),
         default=1,

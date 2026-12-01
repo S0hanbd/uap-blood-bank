@@ -256,7 +256,11 @@ def dashboard(request):
     donations = donor.donations.order_by('-date', '-pk') if donor else Donation.objects.none()
     matching_requests = (
         BloodRequest.objects.active()
-        .filter(blood_group__in=can_donate_to(donor.blood_group))
+        # The compatibility table is for red cells; other components match the same group only.
+        .filter(
+            Q(blood_group=donor.blood_group)
+            | Q(component=BloodRequest.WHOLE, blood_group__in=can_donate_to(donor.blood_group))
+        )
         .exclude(requester=request.user)[:4]
         if donor and donor.is_fit else []
     )

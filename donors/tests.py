@@ -2431,7 +2431,7 @@ class BloodRequestViewTests(TestCase):
         self.assertRedirects(self.client.get('/requests/new/'), '/login/?next=/requests/new/')
         self.client.force_login(self.user)
         data = {
-            'blood_group': 'O+', 'units': 2, 'hospital': 'DMCH', 'area': 'Uttara',
+            'blood_group': 'O+', 'component': 'whole', 'units': 2, 'hospital': 'DMCH', 'area': 'Uttara',
             'needed_by': (timezone.localdate() + timedelta(days=2)).isoformat(),
             'contact_phone': '01712345678', 'note': '',
         }
@@ -2505,6 +2505,7 @@ class BloodRequestViewTests(TestCase):
     def request_data(self, blood_group='AB+', hospital='New Hospital', needed_by=None):
         return {
             'blood_group': blood_group,
+            'component': 'whole',
             'units': 1,
             'hospital': hospital,
             'area': 'Uttara',
@@ -2516,7 +2517,7 @@ class BloodRequestViewTests(TestCase):
     def test_form_date_bounds(self):
         today = timezone.localdate()
         base = {
-            'blood_group': 'O+', 'units': 1, 'hospital': 'DMCH', 'area': 'Uttara',
+            'blood_group': 'O+', 'component': 'whole', 'units': 1, 'hospital': 'DMCH', 'area': 'Uttara',
             'contact_phone': '01712345678',
         }
         for days, ok in ((-1, False), (0, True), (60, True), (61, False)):
@@ -2618,6 +2619,34 @@ class AreaTests(TestCase):
                 found = self.client.get('/search/', {'area': area}).context['page_obj']
 
                 self.assertEqual([donor.user for donor in found], [user])
+
+
+class BloodComponentTests(TestCase):
+    def test_platelet_requests_match_the_same_group_only(self):
+        requester = make_user('part-requester')
+        whole = make_request(requester, 'A+')
+        platelets = make_request(requester, 'A+', component='platelets')
+        donor = make_user('part-o-negative')
+        make_profile(donor, 'O-')
+        self.client.force_login(donor)
+
+        matching = list(self.client.get('/dashboard/').context['matching_requests'])
+
+        self.assertIn(whole, matching)
+        self.assertNotIn(platelets, matching)
+        same_group = make_user('part-a-positive')
+        make_profile(same_group, 'A+')
+        self.client.force_login(same_group)
+        self.assertIn(platelets, self.client.get('/dashboard/').context['matching_requests'])
+
+    def test_card_shows_component_without_a_donor_list_for_plasma(self):
+        make_request(make_user('part-plasma'), 'AB+', component='plasma')
+
+        response = self.client.get('/requests/')
+
+        self.assertContains(response, 'Plasma')
+        self.assertContains(response, 'Ask the hospital which groups can donate')
+        self.assertNotContains(response, 'AB+, AB-, A+')
 
 
 class InfoPageTests(TestCase):
