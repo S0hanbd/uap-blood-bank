@@ -16,13 +16,22 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from .emails import send_confirmation
-from .forms import AccountForm, BloodRequestForm, DonationForm, DonorProfileForm, RegisterForm, SearchForm
+from .emails import send_confirmation, send_report_notice
+from .forms import (
+    AccountForm,
+    BloodRequestForm,
+    DonationForm,
+    DonorProfileForm,
+    RegisterForm,
+    ReportForm,
+    SearchForm,
+)
 from .models import (
     COMPATIBLE_DONORS,
     BloodRequest,
     Donation,
     DonorProfile,
+    Report,
     User,
     can_donate_to,
     create_confirmation,
@@ -332,6 +341,61 @@ def request_list(request):
         'selected_group': blood_group,
         'blood_groups': [code for code, _ in DonorProfile.BLOOD_GROUP_CHOICES],
     })
+
+
+def _report(request, target, back, **context):
+    """Report form for one target, given as {'donor': ...} or {'blood_request': ...}."""
+    if not request.user.can_see_contacts:
+        messages.error(request, 'Confirm your email first.')
+        return redirect('dashboard')
+
+    form = ReportForm(request.POST or None, instance=Report(reporter=request.user, **target))
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            # Locking the reporter stops a double click from sending two reports.
+            User.objects.select_for_update().get(pk=request.user.pk)
+            if Report.objects.filter(
+                reporter=request.user,
+                created_at__date=timezone.localdate(),
+                **target,
+            ).exists():
+                messages.error(request, 'You already reported this today.')
+                return redirect(back)
+            report = form.save()
+        send_report_notice(request, report)
+        messages.success(request, 'Report sent. A moderator will look at it.')
+        return redirect(back)
+    return render(request, 'donors/report_form.html', {'form': form, **context})
+
+
+@login_required
+def report_donor(request, donor_id):
+    donor = get_object_or_404(DonorProfile.objects.listed().exclude(user=request.user), pk=donor_id)
+    return _report(
+        request,
+        {'donor': donor},
+        reverse('search'),
+        heading='Report a donor',
+        subject=donor.user.full_name,
+    )
+
+
+@login_required
+def report_request(request, request_id):
+    blood_request = get_object_or_404(
+        BloodRequest.objects.filter(
+            requester__is_active=True,
+            requester__email_verified=True,
+        ).exclude(requester=request.user),
+        pk=request_id,
+    )
+    return _report(
+        request,
+        {'blood_request': blood_request},
+        reverse('request_detail', args=[blood_request.pk]),
+        heading='Report a request',
+        subject=blood_request.summary,
+    )
 
 
 def request_detail(request, request_id):

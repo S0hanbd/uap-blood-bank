@@ -10,6 +10,21 @@ from django.urls import reverse
 logger = logging.getLogger(__name__)
 
 
+def send_report_notice(request, report):
+    if not settings.CONTACT_EMAIL:
+        return
+    try:
+        link = request.build_absolute_uri(reverse('admin:donors_report_change', args=[report.pk]))
+        send_mail(
+            f'New report #{report.pk}',
+            f'A member sent a report. Review it here:\n\n{link}',
+            settings.DEFAULT_FROM_EMAIL,
+            [settings.CONTACT_EMAIL],
+        )
+    except Exception:
+        logger.exception('Failed to send the notice for report %s', report.pk)
+
+
 def send_confirmation(request, user):
     try:
         token = signing.dumps(

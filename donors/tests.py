@@ -2797,6 +2797,59 @@ class ReportModelTests(TestCase):
         self.assertContains(response, 'Report #')
 
 
+@override_settings(CONTACT_EMAIL='moderator@uap-bd.edu')
+class ReportFlowTests(TestCase):
+    def setUp(self):
+        self.reporter = make_user('flow-reporter')
+        self.target_user = make_user('flow-target', phone='01799999999')
+        self.donor = make_profile(self.target_user)
+        self.request = make_request(self.target_user)
+        self.urls = (f'/report/donor/{self.donor.pk}/', f'/report/request/{self.request.pk}/')
+
+    def test_members_can_report_a_donor_and_a_request(self):
+        self.client.force_login(self.reporter)
+        self.assertContains(self.client.get('/search/'), self.urls[0])
+        self.assertContains(self.client.get('/requests/'), self.urls[1])
+
+        for url in self.urls:
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), 'Send report')
+                response = self.client.post(url, {'reason': 'Wrong number 01788888888'}, follow=True)
+                self.assertContains(response, 'Report sent. A moderator will look at it.')
+
+        self.assertEqual(Report.objects.count(), 2)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('/admin/donors/report/', mail.outbox[0].body)
+        self.assertNotIn('017', mail.outbox[0].body)
+
+    def test_one_report_per_target_per_day(self):
+        self.client.force_login(self.reporter)
+        self.client.post(self.urls[0], {'reason': 'first'})
+
+        response = self.client.post(self.urls[0], {'reason': 'second'}, follow=True)
+
+        self.assertContains(response, 'You already reported this today.')
+        self.assertEqual(Report.objects.count(), 1)
+
+    def test_visitors_and_unconfirmed_members_cannot_report(self):
+        for url in self.urls:
+            self.assertRedirects(self.client.get(url), f'/login/?next={url}')
+        self.reporter.email_verified = False
+        self.reporter.save(update_fields=['email_verified'])
+        self.client.force_login(self.reporter)
+        for url in self.urls:
+            self.assertRedirects(self.client.post(url, {'reason': 'x'}), '/dashboard/')
+        self.assertFalse(Report.objects.exists())
+
+    def test_a_failed_email_still_saves_the_report(self):
+        self.client.force_login(self.reporter)
+        with patch('donors.emails.send_mail', side_effect=OSError('down')), self.assertLogs('donors.emails'):
+            response = self.client.post(self.urls[0], {'reason': 'x'})
+
+        self.assertRedirects(response, '/search/')
+        self.assertEqual(Report.objects.count(), 1)
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):

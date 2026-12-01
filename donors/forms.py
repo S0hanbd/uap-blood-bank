@@ -7,7 +7,7 @@ from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.utils import timezone
 
-from .models import BloodRequest, DonorProfile, Donation, User
+from .models import BloodRequest, DonorProfile, Donation, Report, User
 from .ratelimit import client_ip, make_key, over_limit, record
 
 
@@ -327,6 +327,14 @@ class SearchForm(forms.Form):
         required=False,
         label='Include every compatible blood group',
     )
+
+
+class ReportForm(forms.ModelForm):
+    class Meta:
+        model = Report
+        fields = ('reason',)
+        labels = {'reason': 'What is wrong?'}
+        widgets = {'reason': forms.Textarea(attrs={'rows': 3, 'maxlength': 300})}
 
 
 class BloodRequestForm(forms.ModelForm):

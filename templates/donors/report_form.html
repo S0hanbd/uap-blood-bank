@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ heading }} | UAP Blood Bank{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<section class="form-page">
+    <div class="page-head">
+        <h1>{{ heading }}</h1>
+        <p>{{ subject }}</p>
+    </div>
+    <form class="panel panel-pad stacked-form" method="post" novalidate>
+        {% csrf_token %}
+        {% if form.errors and not form.non_field_errors %}<p class="form-errors" role="alert">Fix the fields marked below.</p>{% endif %}
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+            {% include '_field.html' %}
+        {% endfor %}
+        <button class="button button-block" type="submit">Send report</button>
+    </form>
+</section>
+{% endblock %}

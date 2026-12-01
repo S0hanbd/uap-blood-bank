@@ -47,5 +47,8 @@
         {% if not detail_page %}{% if user.pk != blood_request.requester_id or user.can_see_contacts %}
             <a class="text-link" href="{% url 'request_detail' blood_request.pk %}">View request</a>
         {% endif %}{% endif %}
+        {% if user.can_see_contacts and user.pk != blood_request.requester_id %}
+            <a class="text-link" href="{% url 'report_request' blood_request.pk %}">Report<span class="visually-hidden"> this request</span></a>
+        {% endif %}
     </div>
 </li>

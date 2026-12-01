@@ -76,6 +76,7 @@
                             {% endif %}
                             <span>{{ donor.area }}</span>
                             {% if donor.confirmations_today %}<span>Confirmed by {{ donor.confirmations_today }} member{{ donor.confirmations_today|pluralize }} today</span>{% endif %}
+                            {% if user.can_see_contacts and user.pk != donor.user_id %}<a class="text-link" href="{% url 'report_donor' donor.pk %}">Report<span class="visually-hidden"> {{ donor.user.full_name }}</span></a>{% endif %}
                         </div>
                     </li>
                 {% endfor %}
