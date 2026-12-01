@@ -1,5 +1,5 @@
 from datetime import timedelta
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from django.conf import settings
 from django.contrib import messages
@@ -53,7 +53,7 @@ def home(request):
         'total_donations': Donation.objects.filter(donor__user__is_active=True).count(),
         'active_users': User.objects.filter(is_active=True, email_verified=True).count(),
         'visible_donors': DonorProfile.objects.listed().count(),
-        'open_requests': BloodRequest.objects.active()[:3],
+        'open_requests': BloodRequest.objects.active().select_related('requester')[:3],
         'open_request_count': BloodRequest.objects.active().count(),
     })
 
@@ -276,8 +276,11 @@ def dashboard(request):
             return redirect('dashboard')
 
     donations = donor.donations.order_by('-date', '-pk') if donor else Donation.objects.none()
+    donation_count = donations.count()
+    if request.GET.get('history') != 'all':
+        donations = donations[:10]
     matching_requests = (
-        BloodRequest.objects.active()
+        BloodRequest.objects.active().select_related('requester')
         # The compatibility table is for red cells; other components match the same group only.
         .filter(
             Q(blood_group=donor.blood_group)
@@ -291,8 +294,9 @@ def dashboard(request):
         'donation_form': donation_form,
         'donor': donor,
         'donations': donations,
+        'donation_count': donation_count,
         'matching_requests': matching_requests,
-        'my_requests': request.user.blood_requests.filter(status=BloodRequest.OPEN),
+        'my_requests': request.user.blood_requests.filter(status=BloodRequest.OPEN).select_related('requester'),
     })
 
 
@@ -346,8 +350,12 @@ def request_list(request):
         blood_requests = blood_requests.filter(blood_group=blood_group)
     else:
         blood_group = ''
+    blood_requests = blood_requests.order_by(
+        'needed_by', F('needed_time').asc(nulls_last=True), '-created_at', '-pk',
+    )
     return render(request, 'donors/request_list.html', {
-        'blood_requests': blood_requests,
+        'blood_requests': Paginator(blood_requests, 20).get_page(request.GET.get('page')),
+        'query_string': urlencode({'blood_group': blood_group}) if blood_group else '',
         'selected_group': blood_group,
         'blood_groups': [code for code, _ in DonorProfile.BLOOD_GROUP_CHOICES],
     })

@@ -18,6 +18,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, connection, transaction
 from django.test import Client, RequestFactory, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
@@ -3082,6 +3083,49 @@ class BusySiteTests(TestCase):
 
         self.assertContains(response, 'This UAP ID is already registered.')
         self.assertEqual(User.objects.filter(uap_id='twice').count(), 1)
+
+
+class LongListTests(TestCase):
+    def test_requests_are_shown_twenty_to_a_page_and_keep_the_filter(self):
+        user = make_user('pages-user')
+        for _ in range(25):
+            make_request(user, 'A+')
+
+        first = self.client.get('/requests/', {'blood_group': 'A+'})
+        second = self.client.get('/requests/', {'blood_group': 'A+', 'page': 2})
+
+        self.assertEqual(len(first.context['blood_requests']), 20)
+        self.assertEqual(len(second.context['blood_requests']), 5)
+        self.assertContains(first, 'href="?blood_group=A%2B&amp;page=2"')
+        shown = {r.pk for r in first.context['blood_requests']} | {r.pk for r in second.context['blood_requests']}
+        self.assertEqual(len(shown), 25)
+
+    def test_home_does_not_query_each_requester(self):
+        for number in range(3):
+            make_request(make_user(f'home-{number}'))
+        self.client.force_login(make_user('home-viewer'))
+
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get('/')
+
+        single_user = [q for q in queries if 'FROM "donors_user" WHERE "donors_user"."id" = ' in q['sql']]
+        self.assertEqual(len(single_user), 1)  # only the signed-in member
+
+    def test_dashboard_shows_ten_donations_until_all_are_asked_for(self):
+        user = make_user('history-user')
+        donor = make_profile(user)
+        for number in range(15):
+            Donation.objects.create(donor=donor, date=date(2010, 1, 1) + timedelta(days=100 * number))
+        self.client.force_login(user)
+
+        short = self.client.get('/dashboard/')
+        full = self.client.get('/dashboard/?history=all')
+
+        self.assertEqual(len(short.context['donations']), 10)
+        self.assertContains(short, 'Show all 15 donations')
+        self.assertContains(short, '<dt>Total donations</dt><dd>15</dd>')
+        self.assertEqual(len(full.context['donations']), 15)
+        self.assertNotContains(full, 'Show all 15 donations')
 
 
 class InfoPageTests(TestCase):

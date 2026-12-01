@@ -101,7 +101,7 @@
             <dl class="facts">
                 <div><dt>Phone shown to members</dt><dd class="facts-phone">{{ user.phone }}</dd></div>
                 <div><dt>Last donation</dt><dd>{{ donor.last_donation_date|date:'M j, Y'|default:'Not recorded' }}</dd></div>
-                <div><dt>Total donations</dt><dd>{{ donations|length }}</dd></div>
+                <div><dt>Total donations</dt><dd>{{ donation_count }}</dd></div>
             </dl>
         {% endif %}
     </section>
@@ -142,6 +142,9 @@
                         </li>
                     {% endfor %}
                 </ul>
+                {% if donation_count > donations|length %}
+                    <a class="text-link" href="?history=all">Show all {{ donation_count }} donations</a>
+                {% endif %}
             {% else %}
                 <p class="muted">No donations recorded yet.</p>
             {% endif %}

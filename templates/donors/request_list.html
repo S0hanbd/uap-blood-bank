@@ -29,6 +29,7 @@
             {% include 'donors/_request_card.html' %}
         {% endfor %}
     </ul>
+    {% include '_pagination.html' with page=blood_requests label='Request pages' %}
 {% else %}
     <div class="panel empty-state">
         <h2>No open requests{% if selected_group %} for {{ selected_group }}{% endif %}</h2>
