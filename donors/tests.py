@@ -2992,6 +2992,37 @@ class RequiredFieldTests(TestCase):
             self.assertNotRegex(tag, r'\brequired\b')
 
 
+class DistrictSearchTests(TestCase):
+    def data(self, district):
+        return {
+            'blood_group': 'A+', 'department': 'Pharmacy', 'batch_name': '2026', 'area': 'Dhanmondi',
+            'date_of_birth': '2000-01-15', 'sex': 'male', 'weight_kg': 60, 'district': district,
+            'address': 'Test road', 'recent_procedure': 'no', 'blood_infection': 'no', 'consent': 'on',
+        }
+
+    def test_district_is_a_text_box_with_all_64_suggestions(self):
+        html = str(DonorProfileForm()['district'])
+
+        self.assertIn('type="search"', html)
+        self.assertIn('list="district-options"', html)
+        self.assertIn('<datalist id="district-options">', html)
+        self.assertEqual(html.count('<option '), 64)
+        self.assertIn('<option value="Cox&#x27;s Bazar"></option>', html)
+
+    def test_typed_district_is_saved_with_the_listed_spelling(self):
+        for typed, saved in (('dhaka', 'Dhaka'), ('  CUMILLA ', 'Cumilla'), ("cox's bazar", "Cox's Bazar")):
+            with self.subTest(typed=typed):
+                form = DonorProfileForm(data=self.data(typed))
+
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(form.cleaned_data['district'], saved)
+
+    def test_a_name_outside_the_list_is_refused(self):
+        for typed in ('Atlantis', 'Dhak', ''):
+            with self.subTest(typed=typed):
+                self.assertIn('district', DonorProfileForm(data=self.data(typed)).errors)
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):

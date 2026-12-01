@@ -6,8 +6,9 @@ from django.conf import settings
 from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm, PasswordResetForm, UserCreationForm
 from django.utils import timezone
+from django.utils.html import format_html, format_html_join
 
-from .models import BloodRequest, DonorProfile, Donation, Report, User
+from .models import DISTRICT_CHOICES, BloodRequest, DonorProfile, Donation, Report, User
 from .ratelimit import client_ip, make_key, over_limit, record
 
 
@@ -26,6 +27,34 @@ class PhoneField(forms.CharField):
         attrs = super().widget_attrs(widget)
         attrs.pop('maxlength', None)
         return attrs
+
+
+class SearchableListInput(forms.TextInput):
+    """A text box that suggests matches while you type: the browser's datalist, no script."""
+
+    input_type = 'search'
+
+    def __init__(self, options, attrs=None):
+        super().__init__(attrs)
+        self.options = options
+
+    def render(self, name, value, attrs=None, renderer=None):
+        list_id = f'{name}-options'
+        box = super().render(name, value, {**(attrs or {}), 'list': list_id}, renderer)
+        options = format_html_join('', '<option value="{}"></option>', ((option,) for option in self.options))
+        return box + format_html('<datalist id="{}">{}</datalist>', list_id, options)
+
+
+class DistrictField(forms.CharField):
+    """Accepts a district typed in any letter case and returns its listed spelling."""
+
+    names = {value.lower(): value for value, _ in DISTRICT_CHOICES}
+
+    def clean(self, value):
+        value = super().clean(value)
+        if value and value.lower() not in self.names:
+            raise forms.ValidationError('Choose a district from the list.')
+        return self.names.get(value.lower(), value)
 
 
 class RateLimitMixin:
@@ -145,6 +174,13 @@ class AccountForm(forms.ModelForm):
 
 
 class DonorProfileForm(forms.ModelForm):
+    district = DistrictField(
+        label='District',
+        widget=SearchableListInput(
+            [value for value, _ in DISTRICT_CHOICES],
+            attrs={'autocomplete': 'off', 'autocapitalize': 'words', 'placeholder': 'Type to search'},
+        ),
+    )
     recent_procedure = forms.TypedChoiceField(
         label='Have you recently had a tattoo, piercing or surgery?',
         choices=YES_NO_CHOICES,
