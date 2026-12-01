@@ -356,6 +356,26 @@ def request_create(request):
 
 
 @login_required
+def request_edit(request, request_id):
+    blood_request = get_object_or_404(
+        BloodRequest,
+        pk=request_id,
+        requester=request.user,
+        status=BloodRequest.OPEN,
+    )
+    if not request.user.can_see_contacts:
+        messages.error(request, 'Confirm your email first.')
+        return redirect('dashboard')
+
+    form = BloodRequestForm(request.POST or None, instance=blood_request, user=request.user)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Your request is updated.')
+        return redirect('request_list')
+    return render(request, 'donors/request_form.html', {'form': form, 'editing': True})
+
+
+@login_required
 def request_close(request, request_id):
     if request.method != 'POST':
         return HttpResponseNotAllowed(['POST'])

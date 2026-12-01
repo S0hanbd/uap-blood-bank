@@ -18,6 +18,7 @@ urlpatterns = [
     path('account/delete/', views.delete_account, name='delete_account'),
     path('requests/', views.request_list, name='request_list'),
     path('requests/new/', views.request_create, name='request_create'),
+    path('requests/<int:request_id>/edit/', views.request_edit, name='request_edit'),
     path('requests/<int:request_id>/close/', views.request_close, name='request_close'),
     path('help/', TemplateView.as_view(template_name='pages/help.html'), name='help'),
     path('terms/', TemplateView.as_view(template_name='pages/terms.html', extra_context=legal), name='terms'),

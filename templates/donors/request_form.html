@@ -1,12 +1,12 @@
 {% extends 'base.html' %}
 {% load blood %}
 
-{% block title %}Post a blood request | UAP Blood Bank{% endblock %}
+{% block title %}{% if editing %}Edit your request{% else %}Post a blood request{% endif %} | UAP Blood Bank{% endblock %}
 
 {% block content %}
 <section class="form-page form-page-wide">
     <div class="page-head">
-        <h1>Post a blood request</h1>
+        <h1>{% if editing %}Edit your request{% else %}Post a blood request{% endif %}</h1>
         <p>Members see your request straight away, and donors who match see it on their profile page. Close it once you have enough donors.</p>
     </div>
     <form class="panel panel-pad stacked-form" method="post" novalidate>
@@ -32,7 +32,7 @@
                 {% if field.name == 'hospital' or field.name == 'needed_by' or field.name == 'contact_phone' %}</div>{% endif %}
             {% endif %}
         {% endfor %}
-        <button class="button" type="submit">Post request</button>
+        <button class="button" type="submit">{% if editing %}Save request{% else %}Post request{% endif %}</button>
     </form>
 </section>
 {% endblock %}

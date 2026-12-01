@@ -2672,6 +2672,55 @@ class NeededTimeTests(TestCase):
             self.assertTrue(BloodRequestForm({**data, 'needed_time': '14:01'}).is_valid())
 
 
+class RequestEditTests(TestCase):
+    def setUp(self):
+        self.owner = make_user('edit-owner')
+        self.request = make_request(self.owner, 'A+', days=-2)
+        self.url = f'/requests/{self.request.pk}/edit/'
+
+    def data(self, **changes):
+        return {
+            'blood_group': 'A+', 'component': 'whole', 'units': 3, 'hospital': 'DMCH', 'area': 'Uttara',
+            'needed_by': (timezone.localdate() + timedelta(days=2)).isoformat(),
+            'contact_phone': '01712345678', 'note': '', **changes,
+        }
+
+    def test_owner_revives_an_expired_request(self):
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get('/dashboard/'), self.url)
+        self.assertContains(self.client.get(self.url), 'Edit your request')
+
+        self.client.post(self.url, self.data())
+
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.units, 3)
+        self.assertTrue(self.request.is_active)
+
+    def test_reviving_respects_the_open_request_limit(self):
+        for group in ('B+', 'O+', 'AB+'):
+            make_request(self.owner, group)
+        self.client.force_login(self.owner)
+
+        response = self.client.post(self.url, self.data())
+
+        self.assertContains(response, 'You can have 3 open requests at a time.')
+
+    def test_others_and_closed_requests_are_not_found(self):
+        self.client.force_login(make_user('edit-other'))
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.request.status = BloodRequest.CANCELLED
+        self.request.save()
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+
+    def test_unconfirmed_owner_is_redirected(self):
+        self.owner.email_verified = False
+        self.owner.save(update_fields=['email_verified'])
+        self.client.force_login(self.owner)
+
+        self.assertRedirects(self.client.get(self.url), '/dashboard/')
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):
