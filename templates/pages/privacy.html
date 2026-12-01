@@ -5,43 +5,48 @@
 {% block content %}
 <section class="page-head">
     <h1>Privacy notice</h1>
-    <p>Last updated 29 November 2026. What we store, who can see it, and how to remove it.</p>
+    <p>Last updated 1 December 2026. What we store, who can see it, and how to remove it.</p>
 </section>
 
 <div class="prose">
     <h2>What we store</h2>
     <ul>
-        <li><strong>Account:</strong> UAP ID, full name, email address, phone number and a hashed password. We never store your password itself.</li>
-        <li><strong>Donor profile:</strong> blood group, department, batch, area, and whether you appear in search.</li>
+        <li><strong>Account:</strong> UAP ID, full name, university email address, whether it is confirmed, phone number and a hashed password. We never store your password itself.</li>
+        <li><strong>Donor profile:</strong> blood group, department, batch, area, an optional second phone number, and whether you appear in search.</li>
+        <li><strong>Private donor details:</strong> date of birth, sex, body weight, district, and your road, house or neighbourhood.</li>
+        <li><strong>Health answers:</strong> your answers about recent fever, cold or antibiotics, a recent tattoo, piercing or surgery, pregnancy or breastfeeding, and hepatitis B, hepatitis C or HIV, with the day you answered. You agree to this storage each time you save your donor profile.</li>
         <li><strong>Donations:</strong> the date and place of each donation you record.</li>
         <li><strong>Confirmations:</strong> which donors you confirmed, and on which day.</li>
-        <li><strong>Blood requests:</strong> blood group, bags, hospital, area, date, contact number and the details you post.</li>
+        <li><strong>Blood requests:</strong> blood group, component, bags, hospital, area, date and time, contact number and the details you post.</li>
+        <li><strong>Reports:</strong> who sent a report, what it is about, the reason and when it was sent.</li>
     </ul>
     <p>We use one session cookie to keep you logged in and one security cookie that protects forms. There are no advertising or tracking cookies and no analytics. The site loads its font from Google Fonts, which receives your IP address with that request.</p>
+    <p>A scrambled form of your IP address is used for up to one hour to block abuse. It may stay in the database a while longer.</p>
 
     <h2>Who can see what</h2>
     <ul>
-        <li><strong>Everyone:</strong> a listed donor's name, blood group, department, batch, area and availability, and open requests without their contact number.</li>
-        <li><strong>Signed-in members:</strong> donor phone numbers and request contact numbers as well.</li>
-        <li><strong>Only you and the administrators:</strong> your UAP ID, email address and donation history.</li>
+        <li><strong>Everyone:</strong> a listed donor's name, blood group, department, area and availability, and open requests without the requester's name, contact number or details.</li>
+        <li><strong>Members with a confirmed email:</strong> also a donor's batch and phone numbers, and a request's requester name, contact number and details. Contact details of a closed or expired request are shown only to its owner.</li>
+        <li><strong>Only you and the moderators:</strong> your UAP ID, email address, date of birth, sex, weight, district, road or house, health answers and donation history.</li>
+        <li><strong>Only the moderators:</strong> reports.</li>
     </ul>
-    <p>Hide yourself from search on your profile page to take your donor listing off the site. We never sell your data or share it with anyone else, except when the law requires it.</p>
+    <p>Your donor listing appears only while your email is confirmed and your details and answers show that you can donate. Hide yourself from search on your profile page to take it off the site. We never sell your data or share it with anyone else, except when the law requires it.</p>
 
     <h2>Why we use it</h2>
-    <p>Only to let people who need blood reach willing donors, to work out when you can donate again, to send password-reset emails, and to keep the service free of abuse.</p>
+    <p>Only to let people who need blood reach willing donors, to check whether you can donate, to send account emails, and to keep the service free of abuse.</p>
 
     <h2>How long we keep it</h2>
-    <p>As long as your account exists. When you delete your account, your account, donor profile, donations, confirmations and requests are removed straight away. Copies in server backups are overwritten in the normal backup cycle.</p>
+    <p>As long as your account exists. When you delete your account, your account, donor profile, health answers, donations, confirmations and requests are removed straight away. A report you sent stays without your name. A report about your donor profile or your request is removed with it. Backup copies may keep deleted data until those backups are removed.</p>
 
     <h2>Your choices</h2>
     <ul>
-        <li>See and correct your details on your profile page at any time.</li>
-        <li>Hide yourself from search, or delete your account permanently, from the same page.</li>
+        <li>Change your name, phone and email under <strong>Edit account</strong>, and your donor details on your profile page.</li>
+        <li>Hide yourself from search, or delete your account permanently, from your profile page.</li>
         <li>{% if contact_email %}Email <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}Contact the site administrators{% endif %} for a copy of your data or with any privacy question.</li>
     </ul>
 
     <h2>Security</h2>
-    <p>The site runs over HTTPS, passwords are hashed, and phone numbers are hidden from visitors who aren't signed in. No system is perfectly secure, so use a password you don't use anywhere else.</p>
+    <p>The site runs over HTTPS, passwords are hashed, and phone numbers are shown only to members with a confirmed university email. No system is perfectly secure, so use a password you don't use anywhere else.</p>
 
     <p>See also the <a href="{% url 'terms' %}">Terms of use</a>.</p>
 </div>

@@ -16,7 +16,7 @@
         <li>Tick <strong>Include every compatible blood group</strong> to also see donors whose blood the patient can safely receive. For example, a B+ patient can receive B+, B-, O+ and O-. This search and the rest period are for whole blood and red cells. For platelets or plasma, ask the hospital which groups can donate.</li>
         <li>Search by name, department or area.</li>
         <li>Donors who can give today are listed first. Others show the date they become available.</li>
-        <li><a href="{% url 'login' %}">Log in</a> to see phone numbers. Each donor card then has a Call button and a WhatsApp button.</li>
+        <li><a href="{% url 'login' %}">Log in</a> with a confirmed account to see phone numbers. Each donor card then has Call and WhatsApp buttons.</li>
     </ol>
     <p>Always ask the hospital's blood bank to test and cross-match the blood. This site only helps you reach people. It does not check anyone's health.</p>
 
@@ -26,18 +26,24 @@
     <h2 id="requests">Post a blood request</h2>
     <ol>
         <li>Press <a href="{% url 'request_create' %}">Post an urgent request</a>. You need an account.</li>
-        <li>Give the blood group, number of bags, hospital, area, the date it is needed by, a contact number and any details such as the ward or bed number. The date can be up to 60 days ahead.</li>
+        <li>Give the blood group, whether you need whole blood, platelets or plasma, number of bags, hospital, area, the date it is needed by, a time if you know it, a contact number and any details such as the ward or bed number. The date can be up to 60 days ahead. You can have 3 open requests at a time.</li>
         <li>The request appears at once on <a href="{% url 'request_list' %}">Blood requests</a> and on the home page. Donors whose blood can help also see it on their profile page.</li>
+        <li>Use <strong>Share on WhatsApp</strong> on the request's page to send it to others. Use <strong>Edit request</strong> to correct it or move its date.</li>
         <li>When you have enough blood, press <strong>Mark fulfilled</strong>. If plans change, press <strong>Cancel request</strong>. Requests also close by themselves after their date.</li>
     </ol>
-    <p>Only signed-in members see the contact number on a request.</p>
+    <p>Only members with a confirmed email see the requester's name, contact number and details.</p>
+
+    <h2 id="report">Report a problem</h2>
+    <p>If a donor card or a request is wrong or misused, press <strong>Report</strong> on it and say what is wrong. A moderator will look at it. You can report the same one once a day.</p>
 
     <h2 id="donor">Become a donor</h2>
     <ol>
-        <li><a href="{% url 'register' %}">Create an account</a> with your UAP ID, full name, email and phone number.</li>
-        <li>Add your blood group, department, batch and area on <strong>My donor profile</strong>.</li>
-        <li>Each time you give blood, record the date and place under <strong>Record a donation</strong>. Your "Can donate now" status then pauses for 90 days for men, 120 for women, and your profile shows a countdown.</li>
-        <li>Hide yourself from search when you can't donate for a while, for example during illness, travel or exams. Show yourself again any time.</li>
+        <li><a href="{% url 'register' %}">Create an account</a> with your UAP ID, full name, university email and phone number.</li>
+        <li>Open the link we email you and confirm your address. The link works for 3 days. You can ask for a new one on your profile page.</li>
+        <li>On <strong>My donor profile</strong>, add your blood group, department, batch, area, date of birth, sex, body weight, district and address, answer the health questions and agree to their storage. A second phone number is optional.</li>
+        <li>You are listed only while your answers show you can donate. Your profile page tells you why if you are not. After a fever, cold or antibiotics, save your answers again once 2 weeks have passed.</li>
+        <li>Each time you give blood, record the date and place under <strong>Record a donation</strong>. You then show as resting for 90 days for men, 120 for women. Remove an entry only if you added it by mistake.</li>
+        <li>Hide yourself from search when you can't donate for a while, for example during travel or exams. Show yourself again any time.</li>
     </ol>
 
     <h2 id="eligibility">Who can give blood</h2>
@@ -47,13 +53,14 @@
         <li>Wait 90 days for men, 120 for women after your last whole-blood donation.</li>
         <li>No fever, cold or antibiotics in the last two weeks.</li>
         <li>Wait if you recently had a tattoo or piercing or surgery, or if you are pregnant or breastfeeding.</li>
+        <li>Do not donate if you have ever had hepatitis B, hepatitis C or HIV.</li>
         <li>Eat a proper meal, drink plenty of water and sleep well before donating.</li>
     </ul>
 
     <h2 id="account">Your account</h2>
     <ul>
         <li>Log in with your UAP ID and password. Forgot it? <a href="{% url 'password_reset_hyphen' %}">Reset your password</a> and follow the link in the email.</li>
-        <li>Update your details on <strong>My donor profile</strong> at any time.</li>
+        <li>Use <strong>Edit account</strong> for your name, phone and email, and <strong>Change password</strong> for your password. A new email address must be confirmed again.</li>
         <li>To leave, use <strong>Delete account</strong> at the bottom of your profile page. This permanently removes your account, donor profile, donation history, confirmations and requests.</li>
     </ul>
 

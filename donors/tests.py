@@ -2889,6 +2889,24 @@ class ModeratorAdminTests(TestCase):
             self.assertTrue(self.admin_user.is_active)
 
 
+class PolicyWordingTests(TestCase):
+    def test_privacy_notice_covers_health_data_and_who_sees_it(self):
+        response = self.client.get('/privacy/')
+
+        for words in (
+            'Health answers', 'date of birth', 'second phone number', 'Reports',
+            'scrambled form of your IP address', 'Members with a confirmed email', 'Backup copies',
+        ):
+            self.assertContains(response, words)
+        self.assertNotContains(response, 'Signed-in members')
+
+    def test_terms_and_help_describe_the_current_rules(self):
+        self.assertContains(self.client.get('/terms/'), '@uap-bd.edu')
+        help_page = self.client.get('/help/')
+        for words in ('confirm your address', 'Share on WhatsApp', 'Edit request', 'Report a problem', 'Change password'):
+            self.assertContains(help_page, words)
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):
