@@ -39,6 +39,8 @@
             {% endif %}
         {% elif user.can_see_contacts and blood_request.is_active %}
             <a class="button button-small" href="tel:{{ blood_request.contact_phone }}">Call {{ blood_request.contact_phone }}</a>
+        {% elif not user.can_see_contacts %}
+            <p class="locked-note">Confirm your email to see who to call.</p>
         {% endif %}
     </div>
 </li>

@@ -32,7 +32,7 @@
     </section>
 </section>
 
-<p class="stat-line">So far {{ active_users }} member{{ active_users|pluralize }} have joined, {{ visible_donors }} of them are listed as donors, and they have recorded {{ total_donations }} donation{{ total_donations|pluralize }}.{% if open_request_count %} <a href="{% url 'request_list' %}">{{ open_request_count }} request{{ open_request_count|pluralize }} {{ open_request_count|pluralize:"is,are" }} open right now.</a>{% endif %}</p>
+<p class="stat-line">{% if visible_donors %}So far {{ active_users }} member{{ active_users|pluralize }} {{ active_users|pluralize:"has,have" }} joined, {{ visible_donors }} of them {{ visible_donors|pluralize:"is,are" }} listed as {{ visible_donors|pluralize:"a donor,donors" }}, and they have recorded {{ total_donations }} donation{{ total_donations|pluralize }}.{% else %}No donors are listed yet. <a href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'register' %}{% endif %}">Add your blood group to be the first.</a>{% endif %}{% if open_request_count %} <a href="{% url 'request_list' %}">{{ open_request_count }} request{{ open_request_count|pluralize }} {{ open_request_count|pluralize:"is,are" }} open right now.</a>{% endif %}</p>
 
 {% if open_requests %}
 <section class="section-block" aria-labelledby="requests-title">
@@ -52,7 +52,7 @@
     <div class="section-head"><h2 id="how-title">How it works</h2></div>
     <ol class="steps">
         <li><h3>Search by blood group</h3><p>Pick the patient's group and area. Donors who are eligible today are listed first.</p></li>
-        <li><h3>Call the donor</h3><p>Log in to see phone numbers and WhatsApp links, then agree on a time and hospital.</p></li>
+        <li><h3>Call the donor</h3><p>Confirmed members see phone numbers and WhatsApp links. Agree on a time and hospital.</p></li>
         <li><h3>Confirm and record</h3><p>Confirm the donor afterwards. Donors log the donation so their rest period starts: 90 days for men, 120 for women.</p></li>
     </ol>
 </section>

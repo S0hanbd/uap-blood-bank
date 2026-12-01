@@ -2565,6 +2565,35 @@ class ScreenTextTests(TestCase):
         self.assertContains(self.client.get('/dashboard/'), '<dd class="facts-phone">01712345678</dd>')
 
 
+    def test_login_sentence_is_only_for_visitors(self):
+        self.assertContains(self.client.get('/search/'), 'Log in to see phone numbers.')
+        self.client.force_login(make_user('screen-member'))
+        self.assertNotContains(self.client.get('/search/'), 'Log in to see phone numbers.')
+
+    def test_home_stats_with_no_donors(self):
+        self.assertContains(self.client.get('/'), 'No donors are listed yet.')
+
+    def test_home_stats_use_singular_and_plural(self):
+        make_profile(make_user('screen-one'))
+        self.assertContains(self.client.get('/'), 'So far 1 member has joined, 1 of them is listed as a donor,')
+        make_profile(make_user('screen-two'))
+        self.assertContains(self.client.get('/'), 'So far 2 members have joined, 2 of them are listed as donors,')
+
+    def test_unconfirmed_member_is_not_told_they_are_listed(self):
+        owner = make_user('screen-owner')
+        make_request(owner)
+        user = make_user('screen-unconfirmed')
+        user.email_verified = False
+        user.save(update_fields=['email_verified'])
+        make_profile(user)
+        self.client.force_login(user)
+
+        dashboard = self.client.get('/dashboard/')
+        self.assertContains(dashboard, 'Confirm your email to appear in search.')
+        self.assertNotContains(dashboard, "You're listed in search")
+        self.assertContains(self.client.get('/requests/'), 'Confirm your email to see who to call.')
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):

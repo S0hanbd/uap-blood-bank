@@ -30,7 +30,7 @@
                 </ul>
             {% elif donor.is_rested %}
                 <h2>You can donate now</h2>
-                <p>{% if donor.is_hidden %}Your profile is hidden, so nobody can find you in search.{% else %}You're listed in search, so people looking for <span aria-hidden="true">{{ donor.blood_group }}</span><span class="visually-hidden">{{ donor.blood_group|spoken }}</span> can call you.{% endif %}</p>
+                <p>{% if donor.is_hidden %}Your profile is hidden, so nobody can find you in search.{% elif not user.email_verified %}Confirm your email to appear in search.{% else %}You're listed in search, so people looking for <span aria-hidden="true">{{ donor.blood_group }}</span><span class="visually-hidden">{{ donor.blood_group|spoken }}</span> can call you.{% endif %}</p>
             {% else %}
                 <h2>{{ donor.days_until_eligible }} day{{ donor.days_until_eligible|pluralize }} until you can donate again</h2>
                 <p>You can donate again on {{ donor.next_eligible_date|date:'l, F j' }}.</p>
