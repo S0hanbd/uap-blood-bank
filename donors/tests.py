@@ -1479,6 +1479,71 @@ class BloodRequestViewTests(TestCase):
         self.assertRedirects(self.client.post('/requests/new/', data), '/requests/')
         self.assertEqual(BloodRequest.objects.get().requester, self.user)
 
+    def test_requester_cannot_have_more_than_three_open_requests(self):
+        for blood_group in ('A+', 'B+', 'O+'):
+            make_request(self.user, blood_group)
+        self.client.force_login(self.user)
+
+        response = self.client.post('/requests/new/', self.request_data())
+
+        self.assertContains(response, 'You can have 3 open requests at a time.')
+
+    def test_duplicate_group_hospital_and_date_are_rejected_case_insensitively(self):
+        existing = make_request(self.user, 'B+', days=4)
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            '/requests/new/',
+            self.request_data('B+', 'dmch', existing.needed_by),
+        )
+
+        self.assertContains(response, 'You already posted this request.')
+
+    def test_form_excludes_its_own_request_from_limit_and_duplicate_checks(self):
+        existing = make_request(self.user, 'B+', days=4)
+        make_request(self.user, 'O+', days=3)
+        make_request(self.user, 'A+', days=2)
+        form = BloodRequestForm(
+            self.request_data('B+', 'dmch', existing.needed_by),
+            instance=existing,
+            user=self.user,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_closing_a_request_frees_a_place(self):
+        requests = [
+            make_request(self.user, group)
+            for group in ('A+', 'B+', 'O+')
+        ]
+        self.client.force_login(self.user)
+        self.client.post(
+            f'/requests/{requests[0].pk}/close/',
+            {'status': 'fulfilled'},
+        )
+
+        response = self.client.post(
+            '/requests/new/',
+            self.request_data('AB+', 'New Hospital'),
+        )
+
+        self.assertRedirects(response, '/requests/')
+        self.assertEqual(
+            BloodRequest.objects.active().filter(requester=self.user).count(),
+            3,
+        )
+
+    def request_data(self, blood_group='AB+', hospital='New Hospital', needed_by=None):
+        return {
+            'blood_group': blood_group,
+            'units': 1,
+            'hospital': hospital,
+            'area': 'Uttara',
+            'needed_by': (needed_by or timezone.localdate() + timedelta(days=2)).isoformat(),
+            'contact_phone': '01712345678',
+            'note': '',
+        }
+
     def test_form_date_bounds(self):
         today = timezone.localdate()
         base = {

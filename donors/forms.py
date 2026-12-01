@@ -150,6 +150,10 @@ class SearchForm(forms.Form):
 
 
 class BloodRequestForm(forms.ModelForm):
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
     class Meta:
         model = BloodRequest
         fields = ('blood_group', 'units', 'hospital', 'area', 'needed_by', 'contact_phone', 'note')
@@ -173,6 +177,28 @@ class BloodRequestForm(forms.ModelForm):
                 'placeholder': 'Patient condition, ward or bed number, best time to call',
             }),
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        fields = ('blood_group', 'hospital', 'needed_by')
+        if self.user is None or any(field not in cleaned_data for field in fields):
+            return cleaned_data
+
+        active_requests = BloodRequest.objects.active().filter(requester=self.user)
+        if self.instance.pk is not None:
+            active_requests = active_requests.exclude(pk=self.instance.pk)
+
+        if active_requests.count() >= 3:
+            raise forms.ValidationError('You can have 3 open requests at a time.')
+
+        if active_requests.filter(
+            blood_group=cleaned_data['blood_group'],
+            hospital__iexact=cleaned_data['hospital'],
+            needed_by=cleaned_data['needed_by'],
+        ).exists():
+            raise forms.ValidationError('You already posted this request.')
+
+        return cleaned_data
 
     def clean_needed_by(self):
         needed_by = self.cleaned_data['needed_by']

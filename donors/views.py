@@ -278,10 +278,14 @@ def request_create(request):
         messages.error(request, 'Confirm your email first.')
         return redirect('dashboard')
 
-    form = BloodRequestForm(request.POST or None, initial={
-        'contact_phone': request.user.phone,
-        'needed_by': timezone.localdate(),
-    })
+    form = BloodRequestForm(
+        request.POST or None,
+        user=request.user,
+        initial={
+            'contact_phone': request.user.phone,
+            'needed_by': timezone.localdate(),
+        },
+    )
     if request.method == 'POST' and form.is_valid():
         blood_request = form.save(commit=False)
         blood_request.requester = request.user
