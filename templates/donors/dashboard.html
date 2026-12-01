@@ -93,7 +93,7 @@
         </form>
         {% if donor %}
             <dl class="facts">
-                <div><dt>Phone shown to members</dt><dd>{{ user.phone }}</dd></div>
+                <div><dt>Phone shown to members</dt><dd class="facts-phone">{{ user.phone }}</dd></div>
                 <div><dt>Last donation</dt><dd>{{ donor.last_donation_date|date:'M j, Y'|default:'Not recorded' }}</dd></div>
                 <div><dt>Total donations</dt><dd>{{ donations|length }}</dd></div>
             </dl>

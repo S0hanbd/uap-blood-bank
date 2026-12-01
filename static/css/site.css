@@ -264,6 +264,7 @@ main { min-height: 70vh; padding-block: 2rem 5rem; }
 .facts div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid var(--line); }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-weight: 650; text-align: right; overflow-wrap: anywhere; }
+.facts dd.facts-phone { white-space: nowrap; }
 .history { margin: 0; padding: 0; list-style: none; }
 .history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.85rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .history li:first-child { border-top: 0; }

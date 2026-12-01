@@ -2556,6 +2556,15 @@ class BloodRequestViewTests(TestCase):
         self.assertEqual(list(response.context['matching_requests']), [match])
 
 
+class ScreenTextTests(TestCase):
+    def test_dashboard_phone_does_not_wrap(self):
+        user = make_user('screen-phone')
+        make_profile(user)
+        self.client.force_login(user)
+
+        self.assertContains(self.client.get('/dashboard/'), '<dd class="facts-phone">01712345678</dd>')
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):
