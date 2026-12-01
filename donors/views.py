@@ -14,7 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .emails import send_confirmation
-from .forms import BloodRequestForm, DonationForm, DonorProfileForm, RegisterForm, SearchForm
+from .forms import AccountForm, BloodRequestForm, DonationForm, DonorProfileForm, RegisterForm, SearchForm
 from .models import (
     COMPATIBLE_DONORS,
     BloodRequest,
@@ -243,6 +243,37 @@ def dashboard(request):
         'matching_requests': matching_requests,
         'my_requests': request.user.blood_requests.filter(status=BloodRequest.OPEN),
     })
+
+
+@login_required
+def account(request):
+    if request.method not in ('GET', 'POST'):
+        return HttpResponseNotAllowed(['GET', 'POST'])
+
+    old_email = request.user.email
+    form = AccountForm(request.POST or None, instance=request.user)
+    if request.method == 'POST' and form.is_valid():
+        user = form.save(commit=False)
+        email_changed = user.email != old_email
+        if email_changed:
+            user.email_verified = False
+        user.save()
+
+        if not email_changed:
+            messages.success(request, 'Your account details were saved.')
+        else:
+            key = make_key('confirm-email-resend', user.pk)
+            if over_limit(key, 3):
+                messages.error(request, 'You asked for a link recently. Try again in an hour.')
+            else:
+                record(key, 60 * 60)
+                if send_confirmation(request, user):
+                    messages.success(request, 'Your account details were saved. Check your new email to confirm it.')
+                else:
+                    messages.error(request, "We couldn't send the email. Try again from your profile page.")
+        return redirect('account')
+
+    return render(request, 'donors/account.html', {'form': form})
 
 
 @login_required

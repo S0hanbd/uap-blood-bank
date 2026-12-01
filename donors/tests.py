@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
-from .forms import DonationForm, DonorProfileForm, RegisterForm, SearchForm
+from .forms import AccountForm, DonationForm, DonorProfileForm, RegisterForm, SearchForm
 from .models import Confirmation, Donation, DonorProfile, User, create_confirmation
 from .ratelimit import client_ip, make_key, over_limit, record
 
@@ -941,6 +941,116 @@ class EmailRateLimitTests(TestCase):
             phone='01712345678',
             email_verified=email_verified,
         )
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+class AccountManagementTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            '940001',
+            'account-owner@uap-bd.edu',
+            'safe-test-password',
+            full_name='Account Owner',
+            phone='01712345678',
+            email_verified=True,
+        )
+        self.profile = make_profile(self.user)
+
+    def test_account_edit_updates_phone_and_shows_the_uap_id_without_editing_it(self):
+        self.client.force_login(self.user)
+        response = self.client.get('/account/')
+
+        self.assertContains(response, self.user.uap_id)
+        self.assertNotContains(response, 'name="uap_id"')
+        self.assertContains(self.client.get('/dashboard/'), 'Edit account')
+        self.assertContains(self.client.get('/dashboard/'), 'Change password')
+
+        response = self.client.post('/account/', {
+            'full_name': self.user.full_name,
+            'phone': '01812-345678',
+            'email': self.user.email,
+        })
+
+        self.assertRedirects(response, '/account/')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.phone, '01812345678')
+        self.assertTrue(self.user.email_verified)
+        self.assertContains(self.client.get('/search/'), self.user.phone)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_email_change_unverifies_and_counts_toward_the_resend_limit(self):
+        resend_key = make_key('confirm-email-resend', self.user.pk)
+        record(resend_key, 60 * 60)
+        record(resend_key, 60 * 60)
+        self.client.force_login(self.user)
+
+        response = self.client.post('/account/', {
+            'full_name': self.user.full_name,
+            'phone': self.user.phone,
+            'email': 'new-account@uap-bd.edu',
+        })
+
+        self.assertRedirects(response, '/account/')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, 'new-account@uap-bd.edu')
+        self.assertFalse(self.user.email_verified)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['new-account@uap-bd.edu'])
+        self.assertNotContains(self.client.get('/search/'), self.user.phone)
+
+        response = self.client.post(reverse('confirm_email_resend'))
+        self.assertRedirects(response, '/dashboard/', fetch_redirect_response=False)
+        self.assertContains(
+            self.client.get('/dashboard/'),
+            'You asked for a link recently. Try again in an hour.',
+        )
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_account_email_uses_university_and_duplicate_rules(self):
+        other = User.objects.create_user(
+            '940003',
+            'other-account@uap-bd.edu',
+            'safe-test-password',
+            full_name='Other Account',
+            phone='01712345678',
+            email_verified=True,
+        )
+        for email in (other.email, 'new-address@example.com'):
+            with self.subTest(email=email):
+                form = AccountForm(
+                    data={
+                        'full_name': self.user.full_name,
+                        'phone': self.user.phone,
+                        'email': email,
+                    },
+                    instance=self.user,
+                )
+
+                self.assertFalse(form.is_valid())
+                self.assertIn('email', form.errors)
+
+    def test_password_change_pages_use_the_site_header_but_admin_does_not(self):
+        self.client.force_login(self.user)
+
+        self.assertContains(self.client.get('/password_change/'), 'class="site-header"')
+        response = self.client.post('/password_change/', {
+            'old_password': 'safe-test-password',
+            'new_password1': 'another-safe-password',
+            'new_password2': 'another-safe-password',
+        })
+        self.assertRedirects(response, '/password_change/done/')
+        self.assertContains(self.client.get('/password_change/done/'), 'class="site-header"')
+
+        admin_user = User.objects.create_superuser(
+            '940002',
+            'admin-owner@uap-bd.edu',
+            'safe-test-password',
+            full_name='Admin Owner',
+            phone='01712345678',
+        )
+        self.client.force_login(admin_user)
+        self.assertNotContains(self.client.get('/admin/password_change/'), 'class="site-header"')
 
 
 class DonorViewsTests(TestCase):

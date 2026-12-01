@@ -14,6 +14,7 @@ urlpatterns = [
     path('confirm-email/resend/', views.confirm_email_resend, name='confirm_email_resend'),
     path('confirm-email/<str:token>/', views.confirm_email, name='confirm_email'),
     path('dashboard/', views.dashboard, name='dashboard'),
+    path('account/', views.account, name='account'),
     path('account/delete/', views.delete_account, name='delete_account'),
     path('requests/', views.request_list, name='request_list'),
     path('requests/new/', views.request_create, name='request_create'),

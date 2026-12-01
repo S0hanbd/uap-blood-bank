@@ -106,6 +106,36 @@ class RegisterForm(UserCreationForm):
         field_classes = {'phone': PhoneField}
 
 
+class AccountForm(forms.ModelForm):
+    email = forms.EmailField(
+        help_text='Use your university email address ending in @uap-bd.edu.',
+    )
+
+    class Meta:
+        model = User
+        fields = ('full_name', 'phone', 'email')
+        field_classes = {'phone': PhoneField}
+        widgets = {
+            'phone': forms.TextInput(attrs={
+                'type': 'tel',
+                'autocomplete': 'tel',
+                'inputmode': 'tel',
+            }),
+            'full_name': forms.TextInput(attrs={'autocomplete': 'name'}),
+            'email': forms.EmailInput(attrs={'autocomplete': 'email'}),
+        }
+
+    def clean_email(self):
+        email = self.cleaned_data['email'].lower()
+        if email.rpartition('@')[2] != settings.ALLOWED_EMAIL_DOMAIN:
+            raise forms.ValidationError(
+                'Use your university email address ending in @uap-bd.edu.'
+            )
+        if User.objects.filter(email__iexact=email).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('This email address is already registered.')
+        return email
+
+
 class DonorProfileForm(forms.ModelForm):
     class Meta:
         model = DonorProfile

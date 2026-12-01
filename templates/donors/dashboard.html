@@ -16,6 +16,7 @@
 <section class="page-head">
     <h1>Hi, {{ user.full_name|default:user.uap_id }}</h1>
     <p>{% if donor %}Keep your details current so people can reach you when it matters.{% else %}Add your blood group and area to appear in the donor directory.{% endif %}</p>
+    <p><a class="text-link" href="{% url 'account' %}">Edit account</a> · <a class="text-link" href="{% url 'password_change' %}">Change password</a></p>
 </section>
 
 {% if donor %}

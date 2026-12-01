@@ -23,6 +23,8 @@ const MEMBER_PATHS = [
   '/requests/',
   '/requests/new/',
   '/dashboard/',
+  '/account/',
+  '/password_change/',
   '/account/delete/',
 ];
 
