@@ -84,7 +84,7 @@ class User(AbstractUser):
         max_length=16,
         validators=[
             RegexValidator(
-                regex=r'\A(?:(?:\+?880|0)?1[3-9][0-9]{8}|\+?[1-9][0-9]{1,14})\Z',
+                regex=r'\A(?:(?:\+?880|0)?1[3-9]\d{8}|\+[1-9]\d{7,14})\Z',
                 message=_('Enter a valid Bangladeshi or E.164 phone number.'),
             ),
         ],

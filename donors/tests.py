@@ -372,11 +372,13 @@ class DonorFormsTests(TestCase):
             rendered = input_markup(register_html, field_id)
             for attribute in attributes:
                 self.assertIn(attribute, rendered)
+        self.assertNotIn('maxlength=', input_markup(register_html, 'id_phone'))
 
         self.client.force_login(self.user)
         request_html = self.client.get('/requests/new/').content.decode()
         for attribute in ('type="tel"', 'autocomplete="tel"', 'inputmode="tel"'):
             self.assertIn(attribute, input_markup(request_html, 'id_contact_phone'))
+        self.assertNotIn('maxlength=', input_markup(request_html, 'id_contact_phone'))
         self.assertIn('inputmode="numeric"', input_markup(request_html, 'id_units'))
         hospital = input_markup(request_html, 'id_hospital')
         self.assertIn('autocapitalize="words"', hospital)
@@ -444,6 +446,41 @@ class DonorFormsTests(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn('phone', form.errors)
         self.assertNotIn('uap_id', form.errors)
+
+    def test_registration_normalizes_valid_phone_formats_before_saving(self):
+        for index, (phone, normalized) in enumerate((
+            ('01712-345678', '01712345678'),
+            ('+880 1712-345-678', '+8801712345678'),
+            ('+14155552671', '+14155552671'),
+        )):
+            with self.subTest(phone=phone):
+                form = RegisterForm(data={
+                    'uap_id': f'93000{index}',
+                    'full_name': 'New Donor',
+                    'email': f'phone-{index}@uap-bd.edu',
+                    'phone': phone,
+                    'password1': 'another-safe-password',
+                    'password2': 'another-safe-password',
+                })
+
+                self.assertTrue(form.is_valid(), form.errors)
+                user = form.save()
+                self.assertEqual(user.phone, normalized)
+
+    def test_registration_rejects_short_or_nonsensical_phone_numbers(self):
+        for index, phone in enumerate(('999', '12', '0171234567')):
+            with self.subTest(phone=phone):
+                form = RegisterForm(data={
+                    'uap_id': f'93100{index}',
+                    'full_name': 'New Donor',
+                    'email': f'invalid-phone-{index}@uap-bd.edu',
+                    'phone': phone,
+                    'password1': 'another-safe-password',
+                    'password2': 'another-safe-password',
+                })
+
+                self.assertFalse(form.is_valid())
+                self.assertIn('phone', form.errors)
 
     def test_registration_rejects_duplicate_uap_id(self):
         form = RegisterForm(data={
@@ -1478,6 +1515,16 @@ class BloodRequestViewTests(TestCase):
         }
         self.assertRedirects(self.client.post('/requests/new/', data), '/requests/')
         self.assertEqual(BloodRequest.objects.get().requester, self.user)
+
+    def test_formatted_request_contact_phone_is_stored_normalized(self):
+        self.client.force_login(self.user)
+        data = self.request_data()
+        data['contact_phone'] = '+880 1712-345-678'
+
+        response = self.client.post('/requests/new/', data)
+
+        self.assertRedirects(response, '/requests/')
+        self.assertEqual(BloodRequest.objects.get().contact_phone, '+8801712345678')
 
     def test_requester_cannot_have_more_than_three_open_requests(self):
         for blood_group in ('A+', 'B+', 'O+'):

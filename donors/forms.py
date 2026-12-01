@@ -1,4 +1,5 @@
 from datetime import timedelta
+import re
 
 from django import forms
 from django.conf import settings
@@ -8,6 +9,17 @@ from django.utils import timezone
 
 from .models import BloodRequest, DonorProfile, Donation, User
 from .ratelimit import client_ip, make_key, over_limit, record
+
+
+class PhoneField(forms.CharField):
+    def to_python(self, value):
+        value = super().to_python(value)
+        return re.sub(r'[\s()\-]', '', value)
+
+    def widget_attrs(self, widget):
+        attrs = super().widget_attrs(widget)
+        attrs.pop('maxlength', None)
+        return attrs
 
 
 class RateLimitMixin:
@@ -91,6 +103,7 @@ class RegisterForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ('uap_id', 'full_name', 'email', 'phone')
+        field_classes = {'phone': PhoneField}
 
 
 class DonorProfileForm(forms.ModelForm):
@@ -159,6 +172,7 @@ class BloodRequestForm(forms.ModelForm):
         fields = ('blood_group', 'units', 'hospital', 'area', 'needed_by', 'contact_phone', 'note')
         labels = {'note': 'Details (optional)'}
         help_texts = {'note': 'Only confirmed members see this.'}
+        field_classes = {'contact_phone': PhoneField}
         widgets = {
             'blood_group': forms.RadioSelect,
             'needed_by': forms.DateInput(attrs={'type': 'date'}),
