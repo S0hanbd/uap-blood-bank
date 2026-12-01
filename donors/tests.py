@@ -1,3 +1,4 @@
+import hashlib
 import os
 import re
 import subprocess
@@ -5,19 +6,22 @@ import sys
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail, signing
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
-from django.utils import timezone
 
 from .forms import DonationForm, DonorProfileForm, RegisterForm, SearchForm
 from .models import Confirmation, Donation, DonorProfile, User, create_confirmation
+from .ratelimit import client_ip, make_key, over_limit, record
 
 
 class SettingsSecurityTests(TestCase):
@@ -97,6 +101,41 @@ class SettingsSecurityTests(TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Set CONTACT_EMAIL when DEBUG is off.', result.stderr)
+
+
+class RateLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_record_counts_until_the_limit(self):
+        key = make_key('test', 'member-id')
+
+        self.assertFalse(over_limit(key, 2))
+        record(key, 60)
+        self.assertFalse(over_limit(key, 2))
+        record(key, 60)
+        self.assertTrue(over_limit(key, 2))
+
+    def test_key_uses_only_a_hash_of_secret_and_value(self):
+        value = 'member@example.com'
+        key = make_key('password-reset', value)
+        digest = hashlib.sha256(f'{settings.SECRET_KEY}:{value}'.encode()).hexdigest()
+
+        self.assertEqual(key, f'password-reset:{digest}')
+        self.assertNotIn(settings.SECRET_KEY, key)
+        self.assertNotIn(value, key)
+
+    def test_client_ip_uses_remote_addr_unless_forwarded_ip_is_trusted(self):
+        request = RequestFactory().get(
+            '/',
+            HTTP_X_FORWARDED_FOR='198.51.100.1, 203.0.113.7',
+            REMOTE_ADDR='192.0.2.5',
+        )
+
+        with override_settings(TRUST_X_FORWARDED_FOR=False):
+            self.assertEqual(client_ip(request), '192.0.2.5')
+        with override_settings(TRUST_X_FORWARDED_FOR=True):
+            self.assertEqual(client_ip(request), '203.0.113.7')
 
 
 class DonorFormsTests(TestCase):

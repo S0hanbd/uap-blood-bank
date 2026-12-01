@@ -42,6 +42,7 @@ ALLOWED_HOSTS = env_list('ALLOWED_HOSTS') or (
     ['localhost', '127.0.0.1', '[::1]', 'testserver'] if DEBUG else []
 )
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
+TRUST_X_FORWARDED_FOR = env_bool('TRUST_X_FORWARDED_FOR', False)
 ALLOWED_EMAIL_DOMAIN = 'uap-bd.edu'
 
 
@@ -118,6 +119,13 @@ else:
             'NAME': os.environ.get('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
         }
     }
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+        'LOCATION': 'django_cache',
+    },
+}
 
 if not DEBUG and DATABASE_URL.scheme not in {'postgres', 'postgresql'} and not os.environ.get('SQLITE_PATH'):
     raise RuntimeError('Set DATABASE_URL or SQLITE_PATH when DEBUG is off.')

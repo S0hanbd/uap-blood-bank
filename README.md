@@ -43,6 +43,9 @@ Set `DEBUG=False` for the build command and every production command. The Docker
 | `EMAIL_HOST` | `smtp.example.com` (required; password reset) |
 | `CONTACT_EMAIL` | `bloodbank@blood.example.com` (required; policy contact) |
 | `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | SMTP credentials, if required by the provider |
+| `TRUST_X_FORWARDED_FOR` | `True` only behind a trusted proxy |
+
+Set `TRUST_X_FORWARDED_FOR=True` only behind a trusted proxy that replaces `X-Forwarded-For`; without the proxy, forwarded addresses cannot be trusted. When a proxy is present and this setting is off, all visitors share its address.
 
 ### Option A: Docker (any VPS, Fly.io, Railway, Render)
 
