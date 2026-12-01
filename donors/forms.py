@@ -139,6 +139,8 @@ class AccountForm(forms.ModelForm):
 class DonorProfileForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for field_name in ('date_of_birth', 'sex', 'weight_kg', 'district', 'address'):
+            self.fields[field_name].required = True
         if self.instance.pk is None:
             self.fields['previous_donation'] = forms.DateField(
                 required=False,
@@ -148,7 +150,37 @@ class DonorProfileForm(forms.ModelForm):
 
     class Meta:
         model = DonorProfile
-        fields = ('blood_group', 'department', 'batch_name', 'area')
+        fields = (
+            'blood_group',
+            'department',
+            'batch_name',
+            'area',
+            'date_of_birth',
+            'sex',
+            'weight_kg',
+            'district',
+            'address',
+        )
+        widgets = {
+            'date_of_birth': forms.DateInput(attrs={
+                'type': 'date',
+                'autocomplete': 'bday',
+            }),
+            'weight_kg': forms.NumberInput(attrs={'inputmode': 'numeric'}),
+        }
+
+    def clean_date_of_birth(self):
+        date_of_birth = self.cleaned_data['date_of_birth']
+        today = timezone.localdate()
+        if date_of_birth > today:
+            raise forms.ValidationError('Date of birth cannot be in the future.')
+        try:
+            oldest_valid_date = today.replace(year=today.year - 100)
+        except ValueError:
+            oldest_valid_date = today.replace(year=today.year - 100, day=28)
+        if date_of_birth < oldest_valid_date:
+            raise forms.ValidationError('Date of birth cannot be more than 100 years ago.')
+        return date_of_birth
 
     def clean_previous_donation(self):
         previous_donation = self.cleaned_data.get('previous_donation')

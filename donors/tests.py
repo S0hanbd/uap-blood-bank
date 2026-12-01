@@ -234,6 +234,11 @@ class DonorFormsTests(TestCase):
             department='CSE',
             batch_name='2025',
             area='Dhanmondi',
+            date_of_birth=date(2000, 1, 1),
+            sex='male',
+            weight_kg=60,
+            district='Dhaka',
+            address='Test road',
         )
 
     def test_registration_fields_and_validation(self):
@@ -500,7 +505,10 @@ class DonorFormsTests(TestCase):
 
         self.assertEqual(
             list(form.fields),
-            ['blood_group', 'department', 'batch_name', 'area', 'previous_donation'],
+            [
+                'blood_group', 'department', 'batch_name', 'area', 'date_of_birth',
+                'sex', 'weight_kg', 'district', 'address', 'previous_donation',
+            ],
         )
         self.assertFalse(form.fields['previous_donation'].required)
         self.assertEqual(
@@ -508,6 +516,74 @@ class DonorFormsTests(TestCase):
             'Last donation date (leave empty if never)',
         )
         self.assertNotIn('previous_donation', DonorProfileForm(instance=self.donor).fields)
+        self.assertEqual(form.fields['weight_kg'].label, 'Body weight (kg)')
+        self.assertEqual(form.fields['address'].label, 'Road, house or neighbourhood')
+        self.assertEqual(form.fields['date_of_birth'].widget.attrs['autocomplete'], 'bday')
+        self.assertEqual(form.fields['weight_kg'].widget.attrs['inputmode'], 'numeric')
+        self.assertEqual(form.fields['date_of_birth'].widget.input_type, 'date')
+        district_names = [name for name, _ in DonorProfile.DISTRICT_CHOICES]
+        self.assertEqual(len(district_names), 64)
+        self.assertEqual(district_names, sorted(district_names))
+
+    def test_donor_profile_form_requires_and_saves_personal_details(self):
+        form = DonorProfileForm(data=self.profile_data())
+        self.assertTrue(form.is_valid(), form.errors)
+
+        user = User.objects.create_user(
+            '123457',
+            'new-donor@uap-bd.edu',
+            'safe-test-password',
+            full_name='New Donor',
+            phone='01712345678',
+            email_verified=True,
+        )
+        profile = form.save(commit=False)
+        profile.user = user
+        profile.save()
+
+        self.assertEqual(profile.date_of_birth, date(2000, 1, 15))
+        self.assertEqual(profile.sex, 'female')
+        self.assertEqual(profile.weight_kg, 60)
+        self.assertEqual(profile.district, 'Dhaka')
+        self.assertEqual(profile.address, 'Test road')
+
+    def test_donor_profile_form_requires_every_personal_detail(self):
+        for field in ('date_of_birth', 'sex', 'weight_kg', 'district', 'address'):
+            with self.subTest(field=field):
+                data = self.profile_data()
+                del data[field]
+                form = DonorProfileForm(data=data)
+
+                self.assertFalse(form.is_valid())
+                self.assertIn(field, form.errors)
+
+    def test_donor_profile_form_rejects_future_birth_and_invalid_weights(self):
+        invalid_values = (
+            ('date_of_birth', (timezone.localdate() + timedelta(days=1)).isoformat()),
+            ('date_of_birth', '1900-01-01'),
+            ('weight_kg', '29'),
+            ('weight_kg', '201'),
+        )
+        for field, value in invalid_values:
+            with self.subTest(field=field, value=value):
+                data = self.profile_data()
+                data[field] = value
+                form = DonorProfileForm(data=data)
+
+                self.assertFalse(form.is_valid())
+                self.assertIn(field, form.errors)
+
+    def test_donor_profile_form_accepts_age_100_on_the_boundary(self):
+        today = timezone.localdate()
+        try:
+            hundredth_birthday = today.replace(year=today.year - 100)
+        except ValueError:
+            hundredth_birthday = today.replace(year=today.year - 100, day=28)
+        data = self.profile_data()
+        data['date_of_birth'] = hundredth_birthday.isoformat()
+        form = DonorProfileForm(data=data)
+
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_previous_donation_date_rejects_future_and_pre_2000_dates(self):
         base_data = {
@@ -515,6 +591,11 @@ class DonorFormsTests(TestCase):
             'department': 'CSE',
             'batch_name': '2026',
             'area': 'Dhanmondi',
+            'date_of_birth': '2000-01-15',
+            'sex': 'male',
+            'weight_kg': 60,
+            'district': 'Dhaka',
+            'address': 'Test road',
         }
         invalid_dates = (
             date(1999, 12, 31),
@@ -529,6 +610,20 @@ class DonorFormsTests(TestCase):
 
                 self.assertFalse(form.is_valid())
                 self.assertIn('previous_donation', form.errors)
+
+    @staticmethod
+    def profile_data():
+        return {
+            'blood_group': 'A+',
+            'department': 'CSE',
+            'batch_name': '2025',
+            'area': 'Dhanmondi',
+            'date_of_birth': '2000-01-15',
+            'sex': 'female',
+            'weight_kg': '60',
+            'district': 'Dhaka',
+            'address': 'Test road',
+        }
 
     def test_donation_form_rejects_future_date_and_cooldown(self):
         today = timezone.localdate()
@@ -619,6 +714,13 @@ class EmailVerificationTests(TestCase):
         self.assertIn('email_verified', fieldset_fields)
         self.assertIn('email_verified', add_fieldset_fields)
 
+    def test_personal_details_are_in_profile_change_form_not_admin_list(self):
+        profile_admin = admin.site._registry[DonorProfile]
+        private_fields = {'date_of_birth', 'sex', 'weight_kg', 'district', 'address'}
+
+        self.assertTrue(private_fields.issubset(set(profile_admin.fields)))
+        self.assertFalse(private_fields.intersection(profile_admin.list_display))
+
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class EmailConfirmationLinkTests(TestCase):
@@ -663,6 +765,11 @@ class EmailConfirmationLinkTests(TestCase):
             department='CSE',
             batch_name='2025',
             area='Mirpur',
+            date_of_birth=date(2000, 1, 1),
+            sex='male',
+            weight_kg=60,
+            district='Dhaka',
+            address='Test road',
         )
         self.assertContains(self.client.get('/search/'), donor.phone)
 
@@ -794,6 +901,11 @@ class ConfirmationTests(TestCase):
             department='CSE',
             batch_name='2025',
             area='Mirpur',
+            date_of_birth=date(2000, 1, 1),
+            sex='male',
+            weight_kg=60,
+            district='Dhaka',
+            address='Test road',
         )
 
     def test_confirmation_rejects_self_confirmation(self):
@@ -803,6 +915,11 @@ class ConfirmationTests(TestCase):
             department='CSE',
             batch_name='2025',
             area='Mirpur',
+            date_of_birth=date(2000, 1, 1),
+            sex='male',
+            weight_kg=60,
+            district='Dhaka',
+            address='Test road',
         )
 
         with self.assertRaises(ValidationError):
@@ -1118,14 +1235,19 @@ class DonorViewsTests(TestCase):
 
     @staticmethod
     def create_profile(user, blood_group='A+', department='CSE', area='Dhanmondi', **extra_fields):
-        return DonorProfile.objects.create(
-            user=user,
-            blood_group=blood_group,
-            department=department,
-            batch_name='2025',
-            area=area,
-            **extra_fields,
-        )
+        profile_fields = {
+            'blood_group': blood_group,
+            'department': department,
+            'batch_name': '2025',
+            'area': area,
+            'date_of_birth': date(2000, 1, 1),
+            'sex': 'male',
+            'weight_kg': 60,
+            'district': 'Dhaka',
+            'address': 'Test road',
+        }
+        profile_fields.update(extra_fields)
+        return DonorProfile.objects.create(user=user, **profile_fields)
 
     def test_home_displays_site_statistics(self):
         Donation.objects.create(donor=self.owner_profile)
@@ -1192,6 +1314,23 @@ class DonorViewsTests(TestCase):
 
         home_response = self.client.get('/')
         self.assertEqual(home_response.context['active_users'], 2)
+
+    def test_personal_details_are_only_shown_on_their_owners_dashboard(self):
+        self.owner_profile.date_of_birth = date(1980, 1, 1)
+        self.owner_profile.address = 'Private Test Road 9'
+        self.owner_profile.save(update_fields=['date_of_birth', 'address'])
+        self.client.force_login(self.other)
+
+        for path in ('/dashboard/', '/search/', '/requests/'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertNotContains(response, '1980-01-01')
+                self.assertNotContains(response, 'Private Test Road 9')
+
+        self.client.force_login(self.owner)
+        response = self.client.get('/dashboard/')
+        self.assertContains(response, '1980-01-01')
+        self.assertContains(response, 'Private Test Road 9')
 
     def test_unconfirmed_accounts_cannot_confirm_or_post_requests(self):
         self.owner.email_verified = False
@@ -1430,6 +1569,11 @@ class DonorViewsTests(TestCase):
             'department': 'Computer Science',
             'batch_name': '2026',
             'area': 'Gulshan',
+            'date_of_birth': '2000-01-15',
+            'sex': 'male',
+            'weight_kg': 60,
+            'district': 'Dhaka',
+            'address': 'Test road',
         })
         self.assertRedirects(response, '/dashboard/')
         self.owner_profile.refresh_from_db()
@@ -1460,6 +1604,11 @@ class DonorViewsTests(TestCase):
             'department': 'Medicine',
             'batch_name': '2026',
             'area': 'Dhanmondi',
+            'date_of_birth': '2000-01-15',
+            'sex': 'male',
+            'weight_kg': 60,
+            'district': 'Dhaka',
+            'address': 'Test road',
             'previous_donation': previous_donation.isoformat(),
         })
 
@@ -1545,10 +1694,19 @@ def make_user(uap_id, phone='01712345678'):
 
 
 def make_profile(user, blood_group='A+', **extra):
-    return DonorProfile.objects.create(
-        user=user, blood_group=blood_group, department='CSE',
-        batch_name='2025', area='Dhanmondi', **extra,
-    )
+    profile_fields = {
+        'blood_group': blood_group,
+        'department': 'CSE',
+        'batch_name': '2025',
+        'area': 'Dhanmondi',
+        'date_of_birth': date(2000, 1, 1),
+        'sex': 'male',
+        'weight_kg': 60,
+        'district': 'Dhaka',
+        'address': 'Test road',
+    }
+    profile_fields.update(extra)
+    return DonorProfile.objects.create(user=user, **profile_fields)
 
 
 def make_request(user, blood_group='A+', days=1, **extra):
@@ -1992,6 +2150,14 @@ class SeedDemoTests(TestCase):
         donation = Donation.objects.get(donor__user__uap_id='20101003')
         self.assertEqual(donation.location, 'UAP Blood Bank Center')
         self.assertEqual(donation.date, timezone.localdate() - timedelta(days=30))
+
+        female_ids = {'20101001', '20101003', '20101005', '20101007', '20101009'}
+        for profile in DonorProfile.objects.select_related('user'):
+            self.assertEqual(profile.date_of_birth, date(2000, 1, 15))
+            self.assertEqual(profile.sex, 'female' if profile.user.uap_id in female_ids else 'male')
+            self.assertEqual(profile.weight_kg, 60)
+            self.assertEqual(profile.district, 'Dhaka')
+            self.assertEqual(profile.address, 'Demo road 1')
 
         urgent_request = BloodRequest.objects.get(requester__uap_id='20101002')
         self.assertEqual(urgent_request.needed_by, timezone.localdate())

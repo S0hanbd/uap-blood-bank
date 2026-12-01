@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -10,6 +10,7 @@ from donors.models import BloodRequest, Donation, DonorProfile, User
 
 PASSWORD = 'demo-pass-482!'
 DONATION_LOCATION = 'UAP Blood Bank Center'
+FEMALE_DONOR_IDS = {'20101001', '20101003', '20101005', '20101007', '20101009'}
 
 DONORS = (
     ('20101001', 'Nusrat Jahan', 'O+', 'CSE', 'Dhanmondi', None, False),
@@ -78,6 +79,11 @@ class Command(BaseCommand):
                         'department': department,
                         'batch_name': 'Demo 2020',
                         'area': area,
+                        'date_of_birth': date(2000, 1, 15),
+                        'sex': 'female' if uap_id in FEMALE_DONOR_IDS else 'male',
+                        'weight_kg': 60,
+                        'district': 'Dhaka',
+                        'address': 'Demo road 1',
                         'last_donation_date': last_donation_date,
                         'is_hidden': hidden,
                     },

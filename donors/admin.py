@@ -40,7 +40,27 @@ class DonorUserAdmin(UserAdmin):
 
 
 admin.site.register(User, DonorUserAdmin)
-admin.site.register(DonorProfile)
+
+
+@admin.register(DonorProfile)
+class DonorProfileAdmin(admin.ModelAdmin):
+    fields = (
+        'user',
+        'blood_group',
+        'department',
+        'batch_name',
+        'area',
+        'date_of_birth',
+        'sex',
+        'weight_kg',
+        'district',
+        'address',
+        'last_donation_date',
+        'is_hidden',
+    )
+    list_display = ('user', 'blood_group', 'area', 'last_donation_date', 'is_hidden')
+
+
 admin.site.register(Donation)
 admin.site.register(Confirmation)
 

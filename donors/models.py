@@ -52,6 +52,73 @@ BLOOD_GROUP_CHOICES = [
     ('O-', 'O-'),
 ]
 
+DISTRICT_CHOICES = (
+    ('Bagerhat', 'Bagerhat'),
+    ('Bandarban', 'Bandarban'),
+    ('Barguna', 'Barguna'),
+    ('Barishal', 'Barishal'),
+    ('Bhola', 'Bhola'),
+    ('Bogura', 'Bogura'),
+    ('Brahmanbaria', 'Brahmanbaria'),
+    ('Chandpur', 'Chandpur'),
+    ('Chapainawabganj', 'Chapainawabganj'),
+    ('Chattogram', 'Chattogram'),
+    ('Chuadanga', 'Chuadanga'),
+    ("Cox's Bazar", "Cox's Bazar"),
+    ('Cumilla', 'Cumilla'),
+    ('Dhaka', 'Dhaka'),
+    ('Dinajpur', 'Dinajpur'),
+    ('Faridpur', 'Faridpur'),
+    ('Feni', 'Feni'),
+    ('Gaibandha', 'Gaibandha'),
+    ('Gazipur', 'Gazipur'),
+    ('Gopalganj', 'Gopalganj'),
+    ('Habiganj', 'Habiganj'),
+    ('Jamalpur', 'Jamalpur'),
+    ('Jashore', 'Jashore'),
+    ('Jhalokati', 'Jhalokati'),
+    ('Jhenaidah', 'Jhenaidah'),
+    ('Joypurhat', 'Joypurhat'),
+    ('Khagrachhari', 'Khagrachhari'),
+    ('Khulna', 'Khulna'),
+    ('Kishoreganj', 'Kishoreganj'),
+    ('Kurigram', 'Kurigram'),
+    ('Kushtia', 'Kushtia'),
+    ('Lakshmipur', 'Lakshmipur'),
+    ('Lalmonirhat', 'Lalmonirhat'),
+    ('Madaripur', 'Madaripur'),
+    ('Magura', 'Magura'),
+    ('Manikganj', 'Manikganj'),
+    ('Meherpur', 'Meherpur'),
+    ('Moulvibazar', 'Moulvibazar'),
+    ('Munshiganj', 'Munshiganj'),
+    ('Mymensingh', 'Mymensingh'),
+    ('Naogaon', 'Naogaon'),
+    ('Narail', 'Narail'),
+    ('Narayanganj', 'Narayanganj'),
+    ('Narsingdi', 'Narsingdi'),
+    ('Natore', 'Natore'),
+    ('Netrokona', 'Netrokona'),
+    ('Nilphamari', 'Nilphamari'),
+    ('Noakhali', 'Noakhali'),
+    ('Pabna', 'Pabna'),
+    ('Panchagarh', 'Panchagarh'),
+    ('Patuakhali', 'Patuakhali'),
+    ('Pirojpur', 'Pirojpur'),
+    ('Rajbari', 'Rajbari'),
+    ('Rajshahi', 'Rajshahi'),
+    ('Rangamati', 'Rangamati'),
+    ('Rangpur', 'Rangpur'),
+    ('Satkhira', 'Satkhira'),
+    ('Shariatpur', 'Shariatpur'),
+    ('Sherpur', 'Sherpur'),
+    ('Sirajganj', 'Sirajganj'),
+    ('Sunamganj', 'Sunamganj'),
+    ('Sylhet', 'Sylhet'),
+    ('Tangail', 'Tangail'),
+    ('Thakurgaon', 'Thakurgaon'),
+)
+
 # Red-cell compatibility: recipient group -> donor groups they can receive from.
 COMPATIBLE_DONORS = {
     'O-': ['O-'],
@@ -123,6 +190,11 @@ class DonorProfileQuerySet(models.QuerySet):
 
 class DonorProfile(models.Model):
     BLOOD_GROUP_CHOICES = BLOOD_GROUP_CHOICES
+    DISTRICT_CHOICES = DISTRICT_CHOICES
+    SEX_CHOICES = [
+        ('male', 'Male'),
+        ('female', 'Female'),
+    ]
     AREA_CHOICES = [
         ('Dhanmondi', 'Dhanmondi'),
         ('Green Road', 'Green Road'),
@@ -143,6 +215,27 @@ class DonorProfile(models.Model):
     department = models.CharField(max_length=100)
     batch_name = models.CharField(max_length=100)
     area = models.CharField(max_length=20, choices=AREA_CHOICES)
+    date_of_birth = models.DateField(_('date of birth'), blank=True, null=True)
+    sex = models.CharField(max_length=6, choices=SEX_CHOICES, blank=True, default='')
+    weight_kg = models.PositiveSmallIntegerField(
+        _('Body weight (kg)'),
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(30), MaxValueValidator(200)],
+    )
+    district = models.CharField(
+        _('district'),
+        max_length=20,
+        choices=DISTRICT_CHOICES,
+        blank=True,
+        default='',
+    )
+    address = models.CharField(
+        _('Road, house or neighbourhood'),
+        max_length=200,
+        blank=True,
+        default='',
+    )
     last_donation_date = models.DateField(blank=True, null=True)
     is_hidden = models.BooleanField(default=False)
     objects = DonorProfileQuerySet.as_manager()
