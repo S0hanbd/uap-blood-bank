@@ -16,7 +16,10 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.views import LoginView
 from django.urls import include, path
+
+from donors.forms import LoginForm
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -26,5 +29,6 @@ urlpatterns = [
         auth_views.PasswordResetView.as_view(),
         name='password_reset_hyphen',
     ),
+    path('login/', LoginView.as_view(authentication_form=LoginForm), name='login'),
     path('', include('django.contrib.auth.urls')),
 ]

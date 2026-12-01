@@ -138,6 +138,86 @@ class RateLimitTests(TestCase):
             self.assertEqual(client_ip(request), '203.0.113.7')
 
 
+class LoginAttemptRateLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = self.create_user('UAP-2025-A1')
+        self.other_user = self.create_user('900011')
+        self.admin_user = self.create_user('900012')
+        self.admin_user.is_staff = True
+        self.admin_user.is_superuser = True
+        self.admin_user.save(update_fields=['is_staff', 'is_superuser'])
+
+    def test_sixth_attempt_is_blocked_even_with_correct_password(self):
+        for _ in range(5):
+            self.submit_login('uap-2025-a1', 'wrong-password', '192.0.2.10')
+
+        response = self.submit_login('UAP-2025-A1', 'safe-test-password', '192.0.2.10')
+
+        self.assertContains(response, 'Too many attempts. Try again in 15 minutes.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_same_id_can_log_in_from_another_ip(self):
+        for _ in range(5):
+            self.submit_login('UAP-2025-A1', 'wrong-password', '192.0.2.10')
+
+        response = self.submit_login('UAP-2025-A1', 'safe-test-password', '192.0.2.11')
+
+        self.assertRedirects(response, '/dashboard/')
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.user.pk))
+
+    def test_another_id_can_log_in_from_the_same_ip(self):
+        for _ in range(5):
+            self.submit_login('UAP-2025-A1', 'wrong-password', '192.0.2.10')
+
+        response = self.submit_login('900011', 'safe-test-password', '192.0.2.10')
+
+        self.assertRedirects(response, '/dashboard/')
+        self.assertEqual(self.client.session['_auth_user_id'], str(self.other_user.pk))
+
+    def test_ip_limit_blocks_a_correct_password_after_one_hundred_failures(self):
+        key = make_key('login-ip', '192.0.2.10')
+        for _ in range(100):
+            record(key, 15 * 60)
+
+        response = self.submit_login('UAP-2025-A1', 'safe-test-password', '192.0.2.10')
+
+        self.assertContains(response, 'Too many attempts. Try again in 15 minutes.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_admin_login_uses_the_same_rate_limit(self):
+        for _ in range(5):
+            self.client.post(reverse('admin:login'), {
+                'username': '900012',
+                'password': 'wrong-password',
+            }, REMOTE_ADDR='192.0.2.12')
+
+        response = self.client.post(reverse('admin:login'), {
+            'username': '900012',
+            'password': 'safe-test-password',
+        }, REMOTE_ADDR='192.0.2.12')
+
+        self.assertContains(response, 'Too many attempts. Try again in 15 minutes.')
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def submit_login(self, username, password, ip):
+        return self.client.post(reverse('login'), {
+            'username': username,
+            'password': password,
+        }, REMOTE_ADDR=ip)
+
+    @staticmethod
+    def create_user(uap_id):
+        return User.objects.create_user(
+            uap_id,
+            f'{uap_id}@uap-bd.edu',
+            'safe-test-password',
+            full_name='Login Test User',
+            phone='01712345678',
+            email_verified=True,
+        )
+
+
 class DonorFormsTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(

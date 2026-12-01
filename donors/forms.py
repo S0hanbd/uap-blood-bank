@@ -2,10 +2,39 @@ from datetime import timedelta
 
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.admin.forms import AdminAuthenticationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.utils import timezone
 
 from .models import BloodRequest, DonorProfile, Donation, User
+from .ratelimit import client_ip, make_key, over_limit, record
+
+
+class RateLimitMixin:
+    def clean(self):
+        username = str(self.cleaned_data.get('username', '')).strip().lower()
+        ip_address = client_ip(self.request)
+        user_key = make_key('login-user-ip', f'{username}:{ip_address}')
+        ip_key = make_key('login-ip', ip_address)
+
+        # shortcut: guessing from many different IP addresses is not limited.
+        if over_limit(user_key, 5) or over_limit(ip_key, 100):
+            raise forms.ValidationError('Too many attempts. Try again in 15 minutes.')
+
+        try:
+            return super().clean()
+        except forms.ValidationError:
+            record(user_key, 15 * 60)
+            record(ip_key, 15 * 60)
+            raise
+
+
+class LoginForm(RateLimitMixin, AuthenticationForm):
+    pass
+
+
+class AdminLoginForm(RateLimitMixin, AdminAuthenticationForm):
+    pass
 
 
 class RegisterForm(UserCreationForm):
