@@ -1310,6 +1310,31 @@ class DonorViewsTests(TestCase):
             [self.owner_profile, third_profile, self.other_profile],
         )
 
+    def test_search_uses_primary_key_to_order_ties_across_pages(self):
+        profiles = []
+        for index in range(25):
+            user = self.create_user(
+                f'322{index:03d}',
+                f'pagination-{index}@example.com',
+                f'Pagination Donor {index}',
+            )
+            profiles.append(
+                self.create_profile(
+                    user,
+                    department='Pagination Group',
+                )
+            )
+
+        first_page = self.client.get('/search/', {'q': 'Pagination Group', 'page': 1})
+        second_page = self.client.get('/search/', {'q': 'Pagination Group', 'page': 2})
+        first_ids = [profile.pk for profile in first_page.context['page_obj'].object_list]
+        second_ids = [profile.pk for profile in second_page.context['page_obj'].object_list]
+
+        order_by = first_page.context['page_obj'].paginator.object_list.query.order_by
+        self.assertEqual(order_by[-1], 'pk')
+        self.assertEqual(first_ids + second_ids, sorted(profile.pk for profile in profiles))
+        self.assertTrue(set(first_ids).isdisjoint(second_ids))
+
     def test_phone_numbers_are_only_rendered_for_authenticated_users(self):
         anonymous_response = self.client.get('/search/')
         self.assertNotContains(anonymous_response, self.owner.phone)

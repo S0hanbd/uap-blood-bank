@@ -64,6 +64,7 @@ def search(request):
     ).order_by(
         '-eligible_for_search',
         F('last_donation_date').asc(nulls_first=True),
+        'pk',
     )
 
     if not form.is_bound or form.is_valid():
