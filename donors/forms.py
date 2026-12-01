@@ -133,6 +133,8 @@ class AccountForm(forms.ModelForm):
 
     def clean_email(self):
         email = self.cleaned_data['email'].lower()
+        if email == self.instance.email.lower():
+            return self.instance.email
         if email.rpartition('@')[2] != settings.ALLOWED_EMAIL_DOMAIN:
             raise forms.ValidationError(
                 'Use your university email address ending in @uap-bd.edu.'

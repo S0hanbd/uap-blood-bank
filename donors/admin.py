@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AdminUserCreationForm
 
 from .forms import AdminLoginForm
 from .models import BloodRequest, Confirmation, Donation, DonorProfile, Report, User
@@ -8,8 +8,8 @@ from .models import BloodRequest, Confirmation, Donation, DonorProfile, Report, 
 admin.site.login_form = AdminLoginForm
 
 
-class DonorUserCreationForm(UserCreationForm):
-    class Meta(UserCreationForm.Meta):
+class DonorUserCreationForm(AdminUserCreationForm):
+    class Meta(AdminUserCreationForm.Meta):
         model = User
         fields = ('uap_id', 'full_name', 'email', 'phone', 'email_verified')
 

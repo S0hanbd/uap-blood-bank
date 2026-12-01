@@ -2971,6 +2971,44 @@ class EndToEndTests(TestCase):
             self.assertNotContains(visitor.get(request_url), hidden)
 
 
+class AdminAddUserTests(TestCase):
+    def test_superuser_can_open_the_add_page_and_add_a_user(self):
+        admin_user = User.objects.create_superuser(
+            'add-admin', 'add-admin@uap-bd.edu', 'safe-test-password', full_name='Admin', phone='01712345678',
+        )
+        self.client.force_login(admin_user)
+        self.assertEqual(self.client.get('/admin/donors/user/add/').status_code, 200)
+
+        response = self.client.post('/admin/donors/user/add/', {
+            'uap_id': 'added-user', 'full_name': 'Added', 'email': 'added@uap-bd.edu', 'phone': '01712345678',
+            'usable_password': 'true', 'password1': 'abcdefgh', 'password2': 'abcdefgh',
+        })
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(User.objects.get(uap_id='added-user').check_password('abcdefgh'))
+
+
+class OldEmailAccountTests(TestCase):
+    def setUp(self):
+        self.user = make_user('old-email')  # an account made before the university-email rule
+        self.client.force_login(self.user)
+
+    def post(self, **changes):
+        data = {'full_name': 'New Name', 'phone': '01712345678', 'email': self.user.email, **changes}
+        return self.client.post('/account/', data)
+
+    def test_name_can_change_while_the_old_email_stays_confirmed(self):
+        self.assertRedirects(self.post(), '/account/')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.full_name, 'New Name')
+        self.assertTrue(self.user.email_verified)
+
+    def test_a_new_email_must_still_be_a_university_one(self):
+        response = self.post(email='other@gmail.com')
+
+        self.assertContains(response, 'Use your university email address')
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):
