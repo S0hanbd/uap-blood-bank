@@ -3,7 +3,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserCreationForm
 
 from .forms import AdminLoginForm
-from .models import BloodRequest, Confirmation, Donation, DonorProfile, User
+from .models import BloodRequest, Confirmation, Donation, DonorProfile, Report, User
 
 admin.site.login_form = AdminLoginForm
 
@@ -68,6 +68,14 @@ class DonorProfileAdmin(admin.ModelAdmin):
 
 admin.site.register(Donation)
 admin.site.register(Confirmation)
+
+
+@admin.register(Report)
+class ReportAdmin(admin.ModelAdmin):
+    list_display = ('__str__', 'reporter', 'created_at', 'resolved')
+    list_filter = ('resolved',)
+    search_fields = ('reason',)
+    list_select_related = ('reporter', 'donor__user', 'blood_request')
 
 
 @admin.register(BloodRequest)

@@ -503,6 +503,48 @@ class BloodRequest(models.Model):
         return COMPATIBLE_DONORS[self.blood_group]
 
 
+class Report(models.Model):
+    # The report stays, without a name, if the reporter leaves; it goes with its target.
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='reports',
+    )
+    donor = models.ForeignKey(
+        DonorProfile,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='reports',
+    )
+    blood_request = models.ForeignKey(
+        BloodRequest,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='reports',
+    )
+    reason = models.CharField(_('reason'), max_length=300)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['resolved', '-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(donor__isnull=False, blood_request__isnull=True)
+                    | Q(donor__isnull=True, blood_request__isnull=False)
+                ),
+                name='report_exactly_one_target',
+            ),
+        ]
+
+    def __str__(self):
+        return f'Report #{self.pk} about {self.donor or self.blood_request}'
+
+
 def create_confirmation(confirmer, donor):
     confirmation_date = timezone.localdate()
 

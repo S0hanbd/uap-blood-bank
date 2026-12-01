@@ -14,7 +14,7 @@ from django.core import mail, signing
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -22,7 +22,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
 from .forms import AccountForm, DonationForm, DonorProfileForm, RegisterForm, SearchForm
-from .models import Confirmation, Donation, DonorProfile, User, create_confirmation
+from .models import Confirmation, Donation, DonorProfile, Report, User, create_confirmation
 from .ratelimit import client_ip, make_key, over_limit, record
 
 
@@ -2762,6 +2762,39 @@ class RequestSharingTests(TestCase):
         self.owner.save(update_fields=['is_active'])
 
         self.assertEqual(self.client.get(self.url).status_code, 404)
+
+
+class ReportModelTests(TestCase):
+    def setUp(self):
+        self.reporter = make_user('report-reporter')
+        self.target_user = make_user('report-target')
+        self.donor = make_profile(self.target_user)
+        self.request = make_request(self.target_user)
+
+    def test_a_report_needs_exactly_one_target(self):
+        for targets in ({}, {'donor': self.donor, 'blood_request': self.request}):
+            with self.subTest(targets=list(targets)):
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    Report.objects.create(reporter=self.reporter, reason='x', **targets)
+
+    def test_report_outlives_its_reporter_but_not_its_target(self):
+        report = Report.objects.create(reporter=self.reporter, donor=self.donor, reason='x')
+        self.reporter.delete()
+        report.refresh_from_db()
+        self.assertIsNone(report.reporter)
+        self.target_user.delete()
+        self.assertFalse(Report.objects.exists())
+
+    def test_admin_list_searches_the_reason(self):
+        Report.objects.create(reporter=self.reporter, donor=self.donor, reason='wrong number')
+        admin_user = User.objects.create_superuser(
+            'report-admin', 'report-admin@uap-bd.edu', 'safe-test-password', full_name='Admin', phone='01712345678',
+        )
+        self.client.force_login(admin_user)
+
+        response = self.client.get('/admin/donors/report/', {'q': 'wrong'})
+
+        self.assertContains(response, 'Report #')
 
 
 class InfoPageTests(TestCase):
