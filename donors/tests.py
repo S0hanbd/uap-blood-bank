@@ -15,7 +15,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, connection, transaction
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes
@@ -2905,6 +2905,70 @@ class PolicyWordingTests(TestCase):
         help_page = self.client.get('/help/')
         for words in ('confirm your address', 'Share on WhatsApp', 'Edit request', 'Report a problem', 'Change password'):
             self.assertContains(help_page, words)
+
+
+class EndToEndTests(TestCase):
+    password = 'abcdefgh'
+
+    def register(self, client, uap_id, email, phone):
+        return client.post('/register/', {
+            'uap_id': uap_id, 'full_name': f'Person {uap_id}', 'email': email, 'phone': phone,
+            'password1': self.password, 'password2': self.password,
+        })
+
+    def confirm_from_inbox(self, client):
+        link = re.search(r'http://testserver(/confirm-email/\S+)', mail.outbox[-1].body)[1]
+        self.assertRedirects(client.post(link), '/dashboard/')
+
+    def test_from_sign_up_to_a_shared_contact(self):
+        cache.clear()
+        donor, member, visitor = Client(), Client(), Client()
+        refused = self.register(donor, 'e2e-donor', 'donor@gmail.com', '01711111111')
+        self.assertContains(refused, 'Use your university email address')
+        self.assertFalse(User.objects.exists())
+
+        # a confirmed donor already exists, so there is a phone the new account must not see yet
+        other = make_user('e2e-other', phone='01733333333')
+        make_profile(other, 'O+')
+        self.register(donor, 'e2e-donor', 'donor@uap-bd.edu', '01711111111')
+        self.assertNotContains(donor.get('/search/'), '01733333333')
+        self.confirm_from_inbox(donor)
+        self.assertContains(donor.get('/search/'), '01733333333')
+
+        donor.post('/dashboard/', {
+            'action': 'save_profile', 'blood_group': 'B+', 'department': 'Pharmacy', 'batch_name': 'Batch 42',
+            'area': 'Mohakhali', 'date_of_birth': '1999-03-04', 'sex': 'female', 'weight_kg': 63,
+            'district': 'Sylhet', 'address': 'House 9, Secret Lane', 'second_phone': '01722222222',
+            'recent_illness': 'no', 'recent_procedure': 'no', 'pregnant_or_breastfeeding': 'no',
+            'blood_infection': 'no', 'consent': 'on',
+        })
+        self.assertTrue(DonorProfile.objects.listed().filter(user__uap_id='e2e-donor').exists())
+        response = donor.post('/requests/new/', {
+            'blood_group': 'A+', 'component': 'whole', 'units': 1, 'hospital': 'DMCH', 'area': 'Shahbag',
+            'needed_by': (timezone.localdate() + timedelta(days=1)).isoformat(),
+            'contact_phone': '01744444444', 'note': 'Ward 3',
+        })
+        request_url = response['Location']
+
+        self.register(member, 'e2e-member', 'member@uap-bd.edu', '01755555555')
+        self.confirm_from_inbox(member)
+        search = member.get('/search/', {'q': 'Person e2e-donor'})
+        for shown in ('01711111111', '01722222222', 'batch Batch 42'):
+            self.assertContains(search, shown)
+        detail = member.get(request_url)
+        for shown in ('01744444444', 'Person e2e-donor', 'Ward 3'):
+            self.assertContains(detail, shown)
+        for page in (search, detail, member.get('/')):
+            for private in ('1999-03-04', 'March 4', 'Secret Lane', 'Sylhet', '>63<', 'donor@uap-bd.edu'):
+                self.assertNotContains(page, private)
+
+        public = visitor.get('/search/', {'q': 'Person e2e-donor'})
+        self.assertContains(public, 'Person e2e-donor')
+        self.assertContains(public, 'Pharmacy')
+        for hidden in ('Batch 42', '01711111111', '01722222222', 'Secret Lane'):
+            self.assertNotContains(public, hidden)
+        for hidden in ('01744444444', 'Person e2e-donor', 'Ward 3'):
+            self.assertNotContains(visitor.get(request_url), hidden)
 
 
 class InfoPageTests(TestCase):
