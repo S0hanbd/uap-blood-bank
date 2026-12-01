@@ -3,7 +3,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.conf import settings
@@ -13,6 +13,7 @@ from django.core import mail, signing
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -115,6 +116,17 @@ class RateLimitTests(TestCase):
         self.assertFalse(over_limit(key, 2))
         record(key, 60)
         self.assertTrue(over_limit(key, 2))
+
+    def test_later_records_keep_the_full_window(self):
+        key = make_key('test', 'window')
+        record(key, 15 * 60)
+        record(key, 15 * 60)
+
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT expires FROM django_cache WHERE cache_key = %s', [cache.make_key(key)])
+            expires = str(cursor.fetchone()[0])
+        left = datetime.fromisoformat(expires).replace(tzinfo=dt_timezone.utc) - timezone.now()
+        self.assertGreater(left, timedelta(minutes=14))
 
     def test_key_uses_only_a_hash_of_secret_and_value(self):
         value = 'member@example.com'
@@ -2237,6 +2249,15 @@ class HealthQuestionTests(TestCase):
 
 
 class DonationHistoryTests(TestCase):
+    def test_remove_with_a_bad_id_is_not_found(self):
+        user = make_user('bad-id')
+        make_profile(user)
+        self.client.force_login(user)
+
+        response = self.client.post('/dashboard/', {'action': 'remove_donation', 'donation_id': 'abc'})
+
+        self.assertEqual(response.status_code, 404)
+
     def setUp(self):
         self.profile = make_profile(make_user('donation-history'))
 

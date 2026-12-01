@@ -9,7 +9,7 @@ from django.core import signing
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import BooleanField, Case, Count, F, Q, Value, When
-from django.http import HttpResponseNotAllowed
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -239,11 +239,10 @@ def dashboard(request):
                     messages.success(request, 'Your donation has been recorded.')
                     return redirect('dashboard')
         elif action == 'remove_donation':
-            donation = get_object_or_404(
-                Donation,
-                pk=request.POST.get('donation_id'),
-                donor=donor,
-            )
+            donation_id = request.POST.get('donation_id', '')
+            if not donation_id.isdecimal():
+                raise Http404
+            donation = get_object_or_404(Donation, pk=donation_id, donor=donor)
             donation.delete()
             messages.success(request, 'The donation entry has been removed.')
             return redirect('dashboard')

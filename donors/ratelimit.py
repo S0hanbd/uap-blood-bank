@@ -17,6 +17,8 @@ def record(key, seconds):
     # shortcut: adding and incrementing the counter is not atomic.
     if not cache.add(key, 1, timeout=seconds):
         cache.incr(key)
+        # incr() resets the expiry to the 5-minute default, so set the window again.
+        cache.touch(key, seconds)
 
 
 def client_ip(request):
