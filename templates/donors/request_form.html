@@ -27,7 +27,7 @@
         </fieldset>
         {% for field in form %}
             {% if field.name != 'blood_group' %}
-                {% if field.name == 'units' or field.name == 'area' or field.name == 'contact_phone' %}<div class="form-row">{% endif %}
+                {% if field.name == 'units' or field.name == 'area' or field.name == 'needed_time' %}<div class="form-row">{% endif %}
                 {% include '_field.html' %}
                 {% if field.name == 'hospital' or field.name == 'needed_by' or field.name == 'contact_phone' %}</div>{% endif %}
             {% endif %}

@@ -463,6 +463,7 @@ class BloodRequest(models.Model):
     hospital = models.CharField(_('hospital'), max_length=150)
     area = models.CharField(_('area'), max_length=20, choices=DonorProfile.AREA_CHOICES)
     needed_by = models.DateField(_('needed by'))
+    needed_time = models.TimeField(_('needed time'), blank=True, null=True)
     contact_phone = models.CharField(
         _('contact phone'),
         max_length=16,
@@ -475,7 +476,7 @@ class BloodRequest(models.Model):
     objects = BloodRequestQuerySet.as_manager()
 
     class Meta:
-        ordering = ['needed_by', '-created_at']
+        ordering = ['needed_by', models.F('needed_time').asc(nulls_last=True), '-created_at']
 
     def __str__(self):
         return f'{self.blood_group} at {self.hospital} by {self.needed_by}'

@@ -3,7 +3,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date, datetime, timedelta, timezone as dt_timezone
+from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 from unittest.mock import patch
 
 from django.conf import settings
@@ -2647,6 +2647,29 @@ class BloodComponentTests(TestCase):
         self.assertContains(response, 'Plasma')
         self.assertContains(response, 'Ask the hospital which groups can donate')
         self.assertNotContains(response, 'AB+, AB-, A+')
+
+
+class NeededTimeTests(TestCase):
+    def test_card_shows_the_time_and_same_day_requests_are_ordered(self):
+        user = make_user('time-user')
+        no_time = make_request(user, 'A+')
+        late = make_request(user, 'B+', needed_time=time(18, 30))
+        early = make_request(user, 'O+', needed_time=time(9, 0))
+
+        response = self.client.get('/requests/')
+
+        self.assertEqual(list(response.context['blood_requests']), [early, late, no_time])
+        self.assertContains(response, 'at 6:30 PM')
+
+    def test_a_past_time_today_is_refused(self):
+        now = timezone.make_aware(datetime(2030, 5, 5, 14, 0))
+        data = {
+            'blood_group': 'O+', 'component': 'whole', 'units': 1, 'hospital': 'DMCH', 'area': 'Uttara',
+            'needed_by': '2030-05-05', 'contact_phone': '01712345678',
+        }
+        with patch('django.utils.timezone.now', return_value=now):
+            self.assertIn('needed_time', BloodRequestForm({**data, 'needed_time': '13:59'}).errors)
+            self.assertTrue(BloodRequestForm({**data, 'needed_time': '14:01'}).is_valid())
 
 
 class InfoPageTests(TestCase):

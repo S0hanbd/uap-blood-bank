@@ -4,9 +4,9 @@
     <div>
         <h3>{{ blood_request.units }} bag{{ blood_request.units|pluralize }} at {{ blood_request.hospital }}</h3>
         {% if blood_request.is_urgent %}
-            <span class="status status-urgent">Urgent, needed by {{ blood_request.needed_by|date:'D, M j' }}</span>
+            <span class="status status-urgent">Urgent, needed by {{ blood_request.needed_by|date:'D, M j' }}{% if blood_request.needed_time %} at {{ blood_request.needed_time|time:'g:i A' }}{% endif %}</span>
         {% elif blood_request.is_active %}
-            <span class="status status-wait">Needed by {{ blood_request.needed_by|date:'D, M j' }}</span>
+            <span class="status status-wait">Needed by {{ blood_request.needed_by|date:'D, M j' }}{% if blood_request.needed_time %} at {{ blood_request.needed_time|time:'g:i A' }}{% endif %}</span>
         {% elif blood_request.status == 'open' %}
             <span class="status status-done">Expired</span>
         {% else %}

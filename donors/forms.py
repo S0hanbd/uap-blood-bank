@@ -336,13 +336,14 @@ class BloodRequestForm(forms.ModelForm):
 
     class Meta:
         model = BloodRequest
-        fields = ('blood_group', 'component', 'units', 'hospital', 'area', 'needed_by', 'contact_phone', 'note')
-        labels = {'note': 'Details (optional)'}
+        fields = ('blood_group', 'component', 'units', 'hospital', 'area', 'needed_by', 'needed_time', 'contact_phone', 'note')
+        labels = {'note': 'Details (optional)', 'needed_time': 'Needed time (optional)'}
         help_texts = {'note': 'Only confirmed members see this.'}
         field_classes = {'contact_phone': PhoneField}
         widgets = {
             'blood_group': forms.RadioSelect,
-            'needed_by': forms.DateInput(attrs={'type': 'date'}),
+            'needed_by': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'needed_time': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
             'contact_phone': forms.TextInput(attrs={
                 'type': 'tel',
                 'autocomplete': 'tel',
@@ -361,6 +362,10 @@ class BloodRequestForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+        needed_time = cleaned_data.get('needed_time')
+        now = timezone.localtime()
+        if needed_time and cleaned_data.get('needed_by') == now.date() and needed_time <= now.time():
+            self.add_error('needed_time', 'That time has already passed.')
         fields = ('blood_group', 'component', 'hospital', 'needed_by')
         if self.user is None or any(field not in cleaned_data for field in fields):
             return cleaned_data
