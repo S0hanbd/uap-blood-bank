@@ -2600,6 +2600,26 @@ class ScreenTextTests(TestCase):
         self.assertContains(self.client.get('/requests/'), 'Confirm your email to see who to call.')
 
 
+class AreaTests(TestCase):
+    def test_areas_are_sorted_with_other_last(self):
+        names = [value for value, _ in DonorProfile.AREA_CHOICES]
+        self.assertEqual(names[:-1], sorted(names[:-1]))
+        self.assertEqual(names[-1], 'Other')
+
+    def test_new_areas_can_be_saved_and_searched(self):
+        for area in ('Mohakhali', 'Other'):
+            with self.subTest(area=area):
+                user = make_user(f'area-{area}')
+                make_profile(user, area=area).full_clean()
+                blood_request = make_request(user)
+                blood_request.area = area
+                blood_request.full_clean()
+
+                found = self.client.get('/search/', {'area': area}).context['page_obj']
+
+                self.assertEqual([donor.user for donor in found], [user])
+
+
 class InfoPageTests(TestCase):
     def test_help_terms_privacy_render_and_are_linked(self):
         for name in ('help', 'terms', 'privacy'):

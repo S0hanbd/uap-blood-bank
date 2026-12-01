@@ -239,14 +239,26 @@ class DonorProfile(models.Model):
         ('female', 'Female'),
     ]
     AREA_CHOICES = [
-        ('Dhanmondi', 'Dhanmondi'),
-        ('Green Road', 'Green Road'),
-        ('Uttara', 'Uttara'),
-        ('Mirpur', 'Mirpur'),
-        ('Mohammadpur', 'Mohammadpur'),
-        ('Farmgate', 'Farmgate'),
-        ('Gulshan', 'Gulshan'),
+        ('Badda', 'Badda'),
         ('Banani', 'Banani'),
+        ('Bashundhara', 'Bashundhara'),
+        ('Dhanmondi', 'Dhanmondi'),
+        ('Farmgate', 'Farmgate'),
+        ('Green Road', 'Green Road'),
+        ('Gulshan', 'Gulshan'),
+        ('Jatrabari', 'Jatrabari'),
+        ('Mirpur', 'Mirpur'),
+        ('Mogbazar', 'Mogbazar'),
+        ('Mohakhali', 'Mohakhali'),
+        ('Mohammadpur', 'Mohammadpur'),
+        ('Motijheel', 'Motijheel'),
+        ('Old Dhaka', 'Old Dhaka'),
+        ('Panthapath', 'Panthapath'),
+        ('Savar', 'Savar'),
+        ('Shahbag', 'Shahbag'),
+        ('Tejgaon', 'Tejgaon'),
+        ('Uttara', 'Uttara'),
+        ('Other', 'Other'),
     ]
 
     user = models.OneToOneField(
