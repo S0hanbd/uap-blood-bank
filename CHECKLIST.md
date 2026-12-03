@@ -46,10 +46,12 @@ Every task ends with two lines. Only write on your own line, append, and never d
 
 ## A. Baseline
 
-### [ ] L-01 Baseline, no code changes
+### [x] L-01 Baseline, no code changes
 - Run the four checks and record the results, including any `FAIL` lines that already exist.
 - **Done when:** results are in the notes.
 - **Worker notes:**
+  - Changed: none.
+  - Checked: `python manage.py test donors` — 197 tests OK; `python manage.py check` — no issues; `python manage.py makemigrations --check --dry-run` — no changes; `node scripts/mobile_check.mjs --login 20101003:demo-pass-482!` — `OK: no problems found` (0 `FAIL` lines).
 - **Review:**
 
 ## B. Small changes
