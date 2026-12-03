@@ -48,7 +48,7 @@ If you find a problem that no task covers, add a task at the end of the right se
 ## 4. Rules for the code
 
 - **Smallest change that fully works.** Don't refactor or rename code a task doesn't name, and don't add features, options or "for later" code.
-- **No new dependencies.** Don't edit `requirements.txt`. The site works without JavaScript; add none to the site. `scripts/mobile_check.mjs` (M-02) is a dev tool, not site code.
+- **No new dependencies.** Don't edit `requirements.txt`. The site works without JavaScript; the only site script allowed is `static/js/show-password.js` (task L-03), and every page must still work without it. `scripts/mobile_check.mjs` (M-02) is a dev tool, not site code.
 - **Keep the design system.** Colours, radii, shadows and timings live as tokens in `:root` at the top of `static/css/site.css`. Reuse them, and change a token rather than adding one-off values. Don't introduce another font, colour or component library.
 - **Keep the structure.** Django templates in `templates/`, one app `donors/`, CSS in `static/css/site.css`. Put form widget attributes in `donors/forms.py`, not in templates.
 - **Never change** `Bloodseream/settings.py`, deployment files (`Dockerfile`, `Procfile`, `.env.example`), migrations or models' database fields, unless a task says so. If a task needs it, ask with `QUESTION:` first.
