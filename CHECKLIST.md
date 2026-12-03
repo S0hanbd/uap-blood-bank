@@ -56,11 +56,13 @@ Every task ends with two lines. Only write on your own line, append, and never d
 
 ## B. Small changes
 
-### [ ] L-02 Department names without school names
+### [x] L-02 Department names without school names
 - **Wrong:** `DEPARTMENT_CHOICES` in `donors/models.py` groups departments under "School of ..." headings.
 - **Fix:** make it a flat list of the same 8 `(value, label)` pairs in the same order. Values must not change. Add the choices-only migration (no data change). Search the repo for `DEPARTMENT_CHOICES` and fix any code that expects groups. No department field on sign-up or login: it stays in the donor profile form.
 - **Done when:** a test shows the profile form's department field has no `<optgroup>` and no "School of", and an existing saved value still validates.
 - **Worker notes:**
+  - Changed: `donors/models.py` (`DEPARTMENT_CHOICES` flattened); `donors/migrations/0017_alter_donorprofile_department.py` (choices only); `donors/tests.py` (rewrote `test_departments_are_the_eight_uap_ones_grouped_by_school` as `test_departments_are_flat_and_existing_saved_values_remain_valid`).
+  - Checked: focused department tests 2 OK; `python manage.py test donors` — 197 tests OK; `python manage.py check` — no issues; `python manage.py makemigrations --check --dry-run` — no changes; mobile check — `OK: no problems found`.
 - **Review:**
 
 ### [ ] L-03 Show password button

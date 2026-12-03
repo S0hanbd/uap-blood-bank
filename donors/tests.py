@@ -2939,15 +2939,40 @@ class OldEmailAccountTests(TestCase):
 
 
 class DepartmentTests(TestCase):
-    def test_departments_are_the_eight_uap_ones_grouped_by_school(self):
+    def test_departments_are_flat_and_existing_saved_values_remain_valid(self):
         field = DonorProfileForm().fields['department']
-        groups = [group for group, names in field.choices if group]
-        names = [value for value, _ in DonorProfile._meta.get_field('department').flatchoices]
+        html = str(DonorProfileForm()['department'])
+        choices = DonorProfile._meta.get_field('department').choices
 
-        self.assertEqual(len(names), 8)
-        self.assertIn('School of Engineering', groups)
-        self.assertIn('School of Medicine', groups)
+        self.assertEqual(
+            [value for value, _ in choices],
+            [
+                'Computer Science and Engineering (CSE)', 'Civil Engineering (CE)',
+                'Electrical and Electronic Engineering (EEE)', 'Architecture',
+                'Business Administration', 'English', 'Law and Human Rights', 'Pharmacy',
+            ],
+        )
+        self.assertNotIn('<optgroup', html)
+        self.assertNotIn('School of', html)
         self.assertFalse(field.valid_value('Mathematics'))
+
+        profile = make_profile(make_user('dept-saved'), department='Pharmacy')
+        form = DonorProfileForm(data={
+            'blood_group': 'A+',
+            'department': profile.department,
+            'batch_name': '2025',
+            'area': 'Dhanmondi',
+            'date_of_birth': '2000-01-15',
+            'sex': 'male',
+            'weight_kg': '60',
+            'district': 'Dhaka',
+            'address': 'Test road',
+            'recent_procedure': 'no',
+            'blood_infection': 'no',
+            'consent': 'on',
+        }, instance=profile)
+
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_old_department_names_are_converted(self):
         migration = import_module('donors.migrations.0015_convert_department_names')

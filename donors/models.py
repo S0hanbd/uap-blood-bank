@@ -55,26 +55,14 @@ BLOOD_GROUP_CHOICES = [
 ]
 
 DEPARTMENT_CHOICES = [
-    ('School of Engineering', [
-        ('Computer Science and Engineering (CSE)', 'Computer Science and Engineering (CSE)'),
-        ('Civil Engineering (CE)', 'Civil Engineering (CE)'),
-        ('Electrical and Electronic Engineering (EEE)', 'Electrical and Electronic Engineering (EEE)'),
-    ]),
-    ('School of Environmental Science and Design', [
-        ('Architecture', 'Architecture'),
-    ]),
-    ('School of Business', [
-        ('Business Administration', 'Business Administration'),
-    ]),
-    ('School of Humanities and Social Science', [
-        ('English', 'English'),
-    ]),
-    ('School of Law', [
-        ('Law and Human Rights', 'Law and Human Rights'),
-    ]),
-    ('School of Medicine', [
-        ('Pharmacy', 'Pharmacy'),
-    ]),
+    ('Computer Science and Engineering (CSE)', 'Computer Science and Engineering (CSE)'),
+    ('Civil Engineering (CE)', 'Civil Engineering (CE)'),
+    ('Electrical and Electronic Engineering (EEE)', 'Electrical and Electronic Engineering (EEE)'),
+    ('Architecture', 'Architecture'),
+    ('Business Administration', 'Business Administration'),
+    ('English', 'English'),
+    ('Law and Human Rights', 'Law and Human Rights'),
+    ('Pharmacy', 'Pharmacy'),
 ]
 
 DISTRICT_CHOICES = (
