@@ -43,7 +43,7 @@ When the reviewer answers on the **Review:** line, the task becomes `[r]`. Pick 
 
 ## 3. Adding a task
 
-If you find a problem that no task covers, add a task at the end of the right section. Number it with the next free ID (`M-17`, `M-18`, …) and use the same format: title, what is wrong (page and width), the proposed fix, "Done when", and empty Worker notes and Review lines. Start the title with `(added by worker)`. Don't fix it in the same pass unless it's a one-line CSS fix that blocks another task.
+If you find a problem that no task covers, add a task at the end of the right section. Number it with the next free ID (for example `L-11` after `L-10`) and use the same format: title, what is wrong (page and width), the proposed fix, "Done when", and empty Worker notes and Review lines. Start the title with `(added by worker)`. Don't fix it in the same pass unless it's a one-line CSS fix that blocks another task.
 
 ## 4. Rules for the code
 
@@ -100,7 +100,7 @@ The repository is `https://github.com/S0hanbd/uap-blood-bank` (public). The revi
 
 ## 8. When you finish
 
-Do task M-16 last and push it. The person who runs you will then ask the reviewer to check the work. The reviewer marks each task `[v]` (accepted) or `[r]` (reopened, with the reason on the Review line). If anything is reopened, you'll be run again: start from section 1.
+Do the checklist's last task last and push it. The person who runs you will then ask the reviewer to check the work. The reviewer marks each task `[v]` (accepted) or `[r]` (reopened, with the reason on the Review line). If anything is reopened, you'll be run again: start from section 1.
 
 ## 9. Local goals: never push
 
